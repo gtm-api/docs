@@ -10,7 +10,7 @@ sentence below, so an agent branches on the reason and a person reads the messag
 refers to are in `error.context` (a `retry_after` timestamp, a `resend_available_at`, a `max_bytes`).
 
 This page is generated from the same table the backends answer from (one catalog per service, checked in CI so no
-reason is thrown without a sentence). 323 reasons across 4 services.
+reason is thrown without a sentence). 324 reasons across 4 services.
 
 | Reason | What it means | Service |
 |---|---|---|
@@ -255,6 +255,7 @@ reason is thrown without a sentence). 323 reasons across 4 services.
 | `recipient_suppressed` | Every recipient is on the suppression list (bounced or unsubscribed); nothing was sent. | email |
 | `recipient_unresolvable` | This thread stores no id of its counterpart, so a new Recruiter message cannot be addressed; sync the recruiter inbox and retry, or send by recipient id. | linkedin |
 | `reconnect_identity_mismatch` | The grant now resolves this address to a different mailbox than the account was connected as; connect that mailbox as its own account. | email |
+| `recruiter_acknowledgement_required` | LinkedIn Recruiter asks the seat holder to confirm its sign-in acknowledgement page for the contract once; the account is not restricted. Press Sign in to Recruiter on the account page, confirm the page in the cloud browser, then retry. | linkedin |
 | `recruiter_reauth_required` | The Recruiter session of this account expired; sign in to Recruiter again from the account page. | linkedin |
 | `redirect_host_not_allowed` | success_redirect_url must point at an allowed host. | email |
 | `registry_unavailable` | The identity service did not answer the email-box registry call; retry in a minute. | orchestration |

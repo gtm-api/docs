@@ -3,6 +3,21 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-11-29" description="LinkedIn's Recruiter sign-in acknowledgement page has its own refusal, recruiter_acknowledgement_required, instead of a blanket 409">
+  **A Recruiter call that LinkedIn redirects to its sign-in acknowledgement page says so.** When the contract of a
+  Recruiter seat carries an enterprise sign-in acknowledgement that the seat holder has not confirmed yet, LinkedIn
+  answers candidate searches and the seat check with a redirect to that page. Such a call used to read
+  `409 operation_blocked` with `recoverable: false`, which looked like a restriction. It now reads
+  `409 recruiter_acknowledgement_required`: the account is not restricted, its Recruiter session has not ended, and
+  the seat holder confirms the page once through **Sign in to Recruiter** on the account's page. `context.account_url`
+  points there, and the same code comes back on the calls after it until the page is confirmed.
+
+  **The account says it too.** `recruiter_status` turns `signed_out`, the `linkedin-accounts.recruiter-signed-out`
+  webhook carries the new `reason` value `acknowledgement_required`, and the person who connected the account gets
+  one email about the page. Once it is confirmed the seat check reads the seat again and the status returns to
+  `active`. See [Recruiter](/kb/recruiter).
+</Update>
+
 <Update label="2026-11-27" description="person-standard-profile: the header, About and the first page of every list, in one LinkedIn request">
   **A third read of a whole profile, between the lite and the full one.** `person-standard-profile`
   (`enrich_linkedin_person_standard_profile`) makes one LinkedIn request and answers the header, About, the
