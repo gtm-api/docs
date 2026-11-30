@@ -3,6 +3,27 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-11-30" description="Email: a connect link lives seven days and can be extended, renewed or revoked, and a sign-in through it lasts as long as the link">
+  **The hosted connect link is a record now.** `request_email_account_connect_link` takes `ttl_hours` (seven days by
+  default) and answers the link itself: a short `connect_url` (`/connect/em_cl_...`), its `expires_at` and its status.
+  A server's links are listed with `search_email_connect_links` and read with `get_email_connect_link`.
+  `extend_email_connect_link` moves `expires_at` and keeps the URL, `renew_email_connect_link` hands out a new URL and
+  ends the old one, and `revoke_email_connect_link` ends the link, whose page then says `connect_link_revoked`. A link a
+  mailbox was connected through reads `used`, with `connected_email_account_sid` naming the new mailbox.
+
+  **A sign-in lives as long as its link.** Google's or Microsoft's consent screen no longer has to be finished within
+  15 minutes of opening the link, and a refused consent ends on "Mailbox not connected" with a Try again button that
+  goes straight back to the provider.
+
+  **One mailbox per address.** Connecting by IMAP an address the team already holds through Google or Microsoft answers
+  that mailbox when it works, and `409 address_held_through_another_provider` with its sid, provider and status when it
+  does not, instead of a second mailbox for the same address.
+
+  **A tracked link with several parameters reaches its site whole.** A link written with `&amp;` between its
+  parameters (UTM tags, for one) used to arrive with `amp;` in the next parameter's name after click tracking. Mail
+  sent from now on redirects to the address as written.
+</Update>
+
 <Update label="2026-11-29" description="LinkedIn's Recruiter sign-in acknowledgement page has its own refusal, recruiter_acknowledgement_required, instead of a blanket 409">
   **A Recruiter call that LinkedIn redirects to its sign-in acknowledgement page says so.** When the contract of a
   Recruiter seat carries an enterprise sign-in acknowledgement that the seat holder has not confirmed yet, LinkedIn

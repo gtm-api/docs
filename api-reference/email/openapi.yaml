@@ -7,11 +7,11 @@ openapi: 3.0.3
 info:
   title: "GTM API public contract: gtm.service.email"
   description: |-
-    Connected mailboxes and everything driven through them: Google, Microsoft and IMAP/SMTP accounts with their limits, warmup and health, the mirrored inbox (threads, messages, folders), sending now or on a schedule (a repeat under the caller's own key is answered by the first send), the stop-list, bounces and engagement, the sign-in applications mailboxes connect through, and tracking and sending domains.
+    Connected mailboxes and everything driven through them: Google, Microsoft and IMAP/SMTP accounts with their limits, warmup and health, the hosted connect links their owners sign in through, the mirrored inbox (threads, messages, folders), sending now or on a schedule (a repeat under the caller's own key is answered by the first send), the stop-list, bounces and engagement, the sign-in applications mailboxes connect through, and tracking and sending domains.
 
     GENERATED. This document is projected from the Zod MCP tool registry in `product/mcp/gtm.mcp` (one tool per public endpoint, 1:1). Do not edit it by hand; edit the tool definition and regenerate with `pnpm openapi:public`.
 
-    Surface: the public `/api` contract of `gtm.service.email`, 65 operations. This is the only OpenAPI document the platform publishes. Internal (`/internal`) and health endpoints are deliberately absent: they are not part of any contract, they can change without notice, and the service source is their only description.
+    Surface: the public `/api` contract of `gtm.service.email`, 70 operations. This is the only OpenAPI document the platform publishes. Internal (`/internal`) and health endpoints are deliberately absent: they are not part of any contract, they can change without notice, and the service source is their only description.
 
     Conventions:
     - Auth is a bearer JWT, optionally narrowed by the `Team-SID` header.
@@ -48,6 +48,8 @@ tags:
     description: Registry package `mcp.email/email_bounce_log`, served on MCP mount `email.deliverability`.
   - name: email_box_settings
     description: Registry package `mcp.email/email_box_settings`, served on MCP mount `email.infrastructure`.
+  - name: email_connect_links
+    description: Registry package `mcp.email/email_connect_links`, served on MCP mount `email.accounts`.
   - name: email_domains
     description: Registry package `mcp.email/email_domains`, served on MCP mount `email.infrastructure`.
   - name: email_engagements
@@ -512,7 +514,7 @@ paths:
       operationId: request_email_account_connect_link
       summary: Request email account connect link
       description: |-
-        Get a link the owner of a mailbox opens to connect it: they sign in with Google or Microsoft, or type their IMAP and SMTP details, on a hosted page, so no password ever passes through you. result.connect_url lives 24 hours; hand it to the person. The mailbox appears (search_email_accounts) once they finish, on the server this call named: the email-accounts.signed-in webhook says so at once, email-accounts.connected when its first sync ends. With no free seat on the server the mailbox lands held (subscription_required). A mailbox that needs new credentials takes reconnect_email_account instead. Requires can_manage_email_accounts.
+        Get a link the owner of a mailbox opens to connect it: they sign in with Google or Microsoft, or type their IMAP and SMTP details, on a hosted page, so no password ever passes through you. result.connect_url lives 7 days unless ttl_hours says otherwise; hand it to the person. The link is a record (result.email_connect_link_sid): search_email_connect_links lists it, extend_email_connect_link gives the same URL more time, renew_email_connect_link replaces it, revoke_email_connect_link cancels it. The mailbox appears (search_email_accounts) once they finish, on the server this call named: the email-accounts.signed-in webhook says so at once, email-accounts.connected when its first sync ends. With no free seat on the server the mailbox lands held (subscription_required). A mailbox that needs new credentials takes reconnect_email_account instead. Requires can_manage_email_accounts.
 
         Contract:
         - MCP tool `request_email_account_connect_link`, registry package `mcp.email/email_accounts`, mount `email.accounts`.
@@ -851,7 +853,7 @@ paths:
       operationId: reconnect_email_account
       summary: Reconnect email account
       description: |-
-        Give a mailbox new credentials when it reads reconnect_required or disconnected. The answer is a link bound to that mailbox (result.mode hosted_link, connect_url, 24 hours): its owner signs in or types the new password on the hosted page, and the same mailbox turns active and catches up, with its history and settings kept. Signing in as another mailbox is refused there. A mailbox under a service_account or app_only application has no consent to renew: it is reconnected inside the call (mode reconnected). A held mailbox (subscription_required) answers 402; a hosted one cannot be reconnected. Requires can_update_email_accounts.
+        Give a mailbox new credentials when it reads reconnect_required or disconnected. The answer is a link bound to that mailbox (result.mode hosted_link, connect_url, 7 days): its owner signs in or types the new password on the hosted page, and the same mailbox turns active and catches up, with its history and settings kept. The link is listed by search_email_connect_links (filter.email_account_sid) and is extended, renewed or revoked like any connect link. Signing in as another mailbox is refused there. A mailbox under a service_account or app_only application has no consent to renew: it is reconnected inside the call (mode reconnected). A held mailbox (subscription_required) answers 402; a hosted one cannot be reconnected. Requires can_update_email_accounts.
 
         Contract:
         - MCP tool `reconnect_email_account`, registry package `mcp.email/email_accounts`, mount `email.accounts`.
@@ -1293,6 +1295,250 @@ paths:
       x-gtm-mcp-tool: apply_email_box_settings_defaults
       x-gtm-mcp-mount: email.infrastructure
       x-gtm-entity: email_box_settings
+      x-gtm-operation: action
+      x-gtm-envelope: action
+      x-gtm-availability: ga
+      x-gtm-surface: both
+      x-gtm-dangerous: true
+      x-gtm-mass-action: false
+      x-gtm-step-eligible: false
+      x-gtm-schedule-required: false
+      x-gtm-tool-class: typical
+  /api/email-connect-links/search:
+    post:
+      operationId: search_email_connect_links
+      summary: Search email connect links
+      description: |-
+        List the hosted connect links of an email server, the ones request_email_account_connect_link and reconnect_email_account made: each with its connect_url, status (active, expired, used, revoked), expires_at, the last time its page was opened and, once used, the mailbox it connected. Filter by status, provider, email_account_sid (the reconnect links of a mailbox), client_reference or the dates; newest first by default. Use it to find a link a person says does not open, then extend, renew or revoke it. page_size 0 answers the total alone. Requires can_manage_email_accounts.
+
+        Contract:
+        - MCP tool `search_email_connect_links`, registry package `mcp.email/email_connect_links`, mount `email.accounts`.
+        - Operation `search`, response envelope `search`.
+        - Flags: read only.
+      tags:
+        - email_connect_links
+      parameters:
+        - $ref: "#/components/parameters/EmailBoxSid"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchEmailConnectLinksRequest"
+      responses:
+        "200":
+          description: "`search` success envelope."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchEmailConnectLinksResponse"
+        4XX:
+          $ref: "#/components/responses/McpClientError"
+        5XX:
+          $ref: "#/components/responses/McpServerError"
+      x-gtm-mcp-tool: search_email_connect_links
+      x-gtm-mcp-mount: email.accounts
+      x-gtm-entity: email_connect_links
+      x-gtm-operation: search
+      x-gtm-envelope: search
+      x-gtm-availability: ga
+      x-gtm-surface: both
+      x-gtm-dangerous: false
+      x-gtm-mass-action: false
+      x-gtm-step-eligible: false
+      x-gtm-schedule-required: false
+      x-gtm-tool-class: typical
+  /api/email-connect-links/{sid}:
+    get:
+      operationId: get_email_connect_link
+      summary: Get email connect link
+      description: |-
+        Read one hosted connect link by sid: its connect_url, status and expires_at, what it connects (the provider or the owner's pick, the mailbox of a reconnect link, the sign-in application, the backfill), the last time its page was opened, and the mailbox it connected once used. A link of another team answers 403; a sid unknown on this email server, 404. Requires can_manage_email_accounts.
+
+        Contract:
+        - MCP tool `get_email_connect_link`, registry package `mcp.email/email_connect_links`, mount `email.accounts`.
+        - Operation `get`, response envelope `get`.
+        - Flags: read only.
+      tags:
+        - email_connect_links
+      parameters:
+        - name: sid
+          in: path
+          required: true
+          description: Path segment `{sid}`.
+          schema:
+            type: string
+            minLength: 18
+            maxLength: 18
+            pattern: ^em_cl_
+        - $ref: "#/components/parameters/EmailBoxSid"
+      responses:
+        "200":
+          description: "`get` success envelope."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetEmailConnectLinkResponse"
+        4XX:
+          $ref: "#/components/responses/McpClientError"
+        5XX:
+          $ref: "#/components/responses/McpServerError"
+      x-gtm-mcp-tool: get_email_connect_link
+      x-gtm-mcp-mount: email.accounts
+      x-gtm-entity: email_connect_links
+      x-gtm-operation: get
+      x-gtm-envelope: get
+      x-gtm-availability: ga
+      x-gtm-surface: both
+      x-gtm-dangerous: false
+      x-gtm-mass-action: false
+      x-gtm-step-eligible: false
+      x-gtm-schedule-required: false
+      x-gtm-tool-class: trivial
+  /api/email-connect-links/{sid}/extend:
+    post:
+      operationId: extend_email_connect_link
+      summary: Extend email connect link
+      description: |-
+        Give a connect link more time and keep its URL: it lives ttl_hours from now (1 to 720, default 168, 7 days), whether it is active or already expired, so the person who holds it can open it again. A sign-in started on its page before the call still ends at the old end; Try again on that page starts one under the new end. A link that connected a mailbox answers 409 connect_link_used, a revoked one 409 connect_link_revoked: request a new link instead. Requires can_manage_email_accounts.
+
+        Contract:
+        - MCP tool `extend_email_connect_link`, registry package `mcp.email/email_connect_links`, mount `email.accounts`.
+        - Operation `action`, response envelope `action`.
+        - Flags: none.
+      tags:
+        - email_connect_links
+      parameters:
+        - name: sid
+          in: path
+          required: true
+          description: Path segment `{sid}`.
+          schema:
+            type: string
+            minLength: 18
+            maxLength: 18
+            pattern: ^em_cl_
+        - $ref: "#/components/parameters/EmailBoxSid"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExtendEmailConnectLinkRequest"
+      responses:
+        "200":
+          description: "`action` success envelope."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExtendEmailConnectLinkResponse"
+        4XX:
+          $ref: "#/components/responses/McpClientError"
+        5XX:
+          $ref: "#/components/responses/McpServerError"
+      x-gtm-mcp-tool: extend_email_connect_link
+      x-gtm-mcp-mount: email.accounts
+      x-gtm-entity: email_connect_links
+      x-gtm-operation: action
+      x-gtm-envelope: action
+      x-gtm-availability: ga
+      x-gtm-surface: both
+      x-gtm-dangerous: false
+      x-gtm-mass-action: false
+      x-gtm-step-eligible: false
+      x-gtm-schedule-required: false
+      x-gtm-tool-class: typical
+  /api/email-connect-links/{sid}/renew:
+    post:
+      operationId: renew_email_connect_link
+      summary: Renew email connect link
+      description: |-
+        Replace the URL of a connect link: item.connect_url is a new link living ttl_hours from now (1 to 720, default 168, 7 days), and the old URL stops at once, with every sign-in started through it. What the link connects stays as it was (provider, mailbox, application, client_reference). Use it when the old URL reached the wrong person; to give the same URL more time, extend_email_connect_link. A used link answers 409 connect_link_used, a revoked one 409 connect_link_revoked. Through MCP the first call only previews. Requires can_manage_email_accounts.
+
+        Contract:
+        - MCP tool `renew_email_connect_link`, registry package `mcp.email/email_connect_links`, mount `email.accounts`.
+        - Operation `action`, response envelope `action`.
+        - Flags: dangerous: the MCP layer gates it behind a preview/commit token, and the effect cannot be undone through this API.
+      tags:
+        - email_connect_links
+      parameters:
+        - name: sid
+          in: path
+          required: true
+          description: Path segment `{sid}`.
+          schema:
+            type: string
+            minLength: 18
+            maxLength: 18
+            pattern: ^em_cl_
+        - $ref: "#/components/parameters/EmailBoxSid"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenewEmailConnectLinkRequest"
+      responses:
+        "200":
+          description: "`action` success envelope."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RenewEmailConnectLinkResponse"
+        4XX:
+          $ref: "#/components/responses/McpClientError"
+        5XX:
+          $ref: "#/components/responses/McpServerError"
+      x-gtm-mcp-tool: renew_email_connect_link
+      x-gtm-mcp-mount: email.accounts
+      x-gtm-entity: email_connect_links
+      x-gtm-operation: action
+      x-gtm-envelope: action
+      x-gtm-availability: ga
+      x-gtm-surface: both
+      x-gtm-dangerous: true
+      x-gtm-mass-action: false
+      x-gtm-step-eligible: false
+      x-gtm-schedule-required: false
+      x-gtm-tool-class: typical
+  /api/email-connect-links/{sid}/revoke:
+    post:
+      operationId: revoke_email_connect_link
+      summary: Revoke email connect link
+      description: |-
+        Cancel a connect link: its page and every sign-in started through it stop at once, and whoever opens it reads that it was cancelled. It never opens again; a new one is request_email_account_connect_link. A link that already connected a mailbox answers 409 connect_link_used: act on the mailbox instead (disconnect_email_account, delete_email_account). Revoking a revoked link changes nothing and answers result.already_revoked true. Through MCP the first call only previews. Requires can_manage_email_accounts.
+
+        Contract:
+        - MCP tool `revoke_email_connect_link`, registry package `mcp.email/email_connect_links`, mount `email.accounts`.
+        - Operation `action`, response envelope `action`.
+        - Flags: dangerous: the MCP layer gates it behind a preview/commit token, and the effect cannot be undone through this API.
+      tags:
+        - email_connect_links
+      parameters:
+        - name: sid
+          in: path
+          required: true
+          description: Path segment `{sid}`.
+          schema:
+            type: string
+            minLength: 18
+            maxLength: 18
+            pattern: ^em_cl_
+        - $ref: "#/components/parameters/EmailBoxSid"
+      responses:
+        "200":
+          description: "`action` success envelope."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevokeEmailConnectLinkResponse"
+        4XX:
+          $ref: "#/components/responses/McpClientError"
+        5XX:
+          $ref: "#/components/responses/McpServerError"
+      x-gtm-mcp-tool: revoke_email_connect_link
+      x-gtm-mcp-mount: email.accounts
+      x-gtm-entity: email_connect_links
       x-gtm-operation: action
       x-gtm-envelope: action
       x-gtm-availability: ga
@@ -8939,6 +9185,214 @@ components:
         - item
         - result
         - meta
+    ExtendEmailConnectLinkRequest:
+      type: object
+      description: Request body of `extend_email_connect_link`.
+      properties:
+        ttl_hours:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 720
+          description: "How long the link lives from now, in hours: 1 to 720 (30 days). Default 168 (7 days)."
+    ExtendEmailConnectLinkResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        operation:
+          type: string
+          enum:
+            - action
+        action:
+          type: string
+          description: kebab-case verb; matches the route segment.
+        item:
+          type: object
+          nullable: true
+          properties:
+            sid:
+              type: string
+            team_sid:
+              type: string
+            email_box_sid:
+              type: string
+              nullable: true
+              description: The email server the mailbox lands on.
+            provider:
+              type: string
+              nullable: true
+              description: "google, microsoft or imap_smtp; null: the mailbox owner picks on the page."
+            email_account_sid:
+              type: string
+              nullable: true
+              description: "Set on a reconnect link: the mailbox it gives new credentials to."
+            email_oauth_app_sid:
+              type: string
+              nullable: true
+              description: "The team's sign-in application the consent runs through; null: the platform's."
+            success_redirect_url:
+              type: string
+              nullable: true
+              description: Where the page sends the person when done.
+            backfill_days:
+              type: integer
+              description: Days of history mirrored at connect.
+            display_name:
+              type: string
+              nullable: true
+            label:
+              type: string
+              nullable: true
+              description: The customer's own tag; carried by the IMAP form.
+            client_reference:
+              type: string
+              nullable: true
+              description: The caller's own id of the link; email-accounts.signed-in says it.
+            connect_url:
+              type: string
+              description: The link itself. It stays the same through extend and changes on renew. Whoever holds it can connect a mailbox to the workspace.
+            status:
+              type: string
+              enum:
+                - active
+                - expired
+                - used
+                - revoked
+              description: "active: it opens. expired: past expires_at; extend or renew opens it again. used: a mailbox was connected through it. revoked: cancelled. used and revoked are final."
+            expires_at:
+              type: string
+            last_opened_at:
+              type: string
+              nullable: true
+              description: The last time its page was opened.
+            used_at:
+              type: string
+              nullable: true
+            connected_email_account_sid:
+              type: string
+              nullable: true
+              description: The mailbox its completed connect landed.
+            revoked_at:
+              type: string
+              nullable: true
+            created_by:
+              type: object
+              nullable: true
+              properties:
+                actor_type:
+                  type: string
+                  enum:
+                    - user
+                    - support
+                    - api_key
+                    - system
+                    - agent
+                actor_sid:
+                  type: string
+                  nullable: true
+                team_sid:
+                  type: string
+                actor_name:
+                  type: string
+                  nullable: true
+                  description: The OAuth client that acted ("Claude", "n8n"); null for a user, an API key or a system job.
+                oauth_client_sid:
+                  type: string
+                  nullable: true
+                  description: The acting OAuth client (id_oc_*); null off the OAuth path.
+                reason:
+                  type: string
+                  nullable: true
+                  description: Why a system actor wrote the row (snapshot_capture_job, ...); null otherwise.
+                permissions:
+                  type: object
+                  additionalProperties: {}
+                  description: "Internal audit context: the grant set the actor held at write time. Not a contract."
+                cluster_id:
+                  type: integer
+                  nullable: true
+                  description: "Internal audit context: the cluster that served the write."
+                trace_id:
+                  type: string
+                  nullable: true
+                  description: "Internal audit context: the trace id of the request that wrote the row."
+              required:
+                - actor_type
+                - actor_sid
+                - team_sid
+                - permissions
+              description: Who asked for the link.
+            created_at:
+              type: string
+              nullable: true
+            updated_at:
+              type: string
+              nullable: true
+          required:
+            - sid
+            - team_sid
+            - email_box_sid
+            - provider
+            - email_account_sid
+            - email_oauth_app_sid
+            - success_redirect_url
+            - backfill_days
+            - display_name
+            - label
+            - client_reference
+            - connect_url
+            - status
+            - expires_at
+            - last_opened_at
+            - used_at
+            - connected_email_account_sid
+            - revoked_at
+            - created_by
+            - created_at
+            - updated_at
+        result:
+          type: object
+          properties: {}
+        meta:
+          type: object
+          properties:
+            trace_id:
+              type: string
+              description: UUID v7; same 128-bit value as the X-Trace-Id header.
+            span_id:
+              type: string
+              pattern: ^[0-9a-f]{16}$
+              description: 16 hex chars, root span of this request.
+            timestamp:
+              type: string
+              description: ISO 8601 UTC (Y-m-dTH:i:sZ), response time.
+            duration_ms:
+              type: integer
+              minimum: 0
+              description: Server-side wall clock.
+            team_sid:
+              type: string
+              nullable: true
+              description: The team this call ran in (the token team, or the team_sid override). Null when unauthenticated; absent from pre-2026-08-20 backends.
+            actor_type:
+              type: string
+              nullable: true
+              description: user | agent | api_key | system. Null when unauthenticated; absent from pre-2026-08-20 backends.
+          required:
+            - trace_id
+            - span_id
+            - timestamp
+            - duration_ms
+      required:
+        - success
+        - operation
+        - action
+        - item
+        - result
+        - meta
     GetEmailAccountResponse:
       type: object
       properties:
@@ -10121,6 +10575,204 @@ components:
             - email_box_sid
             - defaults
             - alert_recipients
+            - updated_at
+        included:
+          type: object
+          additionalProperties: {}
+        includes:
+          type: array
+          items:
+            type: string
+        meta:
+          type: object
+          properties:
+            trace_id:
+              type: string
+              description: UUID v7; same 128-bit value as the X-Trace-Id header.
+            span_id:
+              type: string
+              pattern: ^[0-9a-f]{16}$
+              description: 16 hex chars, root span of this request.
+            timestamp:
+              type: string
+              description: ISO 8601 UTC (Y-m-dTH:i:sZ), response time.
+            duration_ms:
+              type: integer
+              minimum: 0
+              description: Server-side wall clock.
+            team_sid:
+              type: string
+              nullable: true
+              description: The team this call ran in (the token team, or the team_sid override). Null when unauthenticated; absent from pre-2026-08-20 backends.
+            actor_type:
+              type: string
+              nullable: true
+              description: user | agent | api_key | system. Null when unauthenticated; absent from pre-2026-08-20 backends.
+          required:
+            - trace_id
+            - span_id
+            - timestamp
+            - duration_ms
+      required:
+        - success
+        - operation
+        - item
+        - included
+        - includes
+        - meta
+    GetEmailConnectLinkResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        operation:
+          type: string
+          enum:
+            - get
+        item:
+          type: object
+          properties:
+            sid:
+              type: string
+            team_sid:
+              type: string
+            email_box_sid:
+              type: string
+              nullable: true
+              description: The email server the mailbox lands on.
+            provider:
+              type: string
+              nullable: true
+              description: "google, microsoft or imap_smtp; null: the mailbox owner picks on the page."
+            email_account_sid:
+              type: string
+              nullable: true
+              description: "Set on a reconnect link: the mailbox it gives new credentials to."
+            email_oauth_app_sid:
+              type: string
+              nullable: true
+              description: "The team's sign-in application the consent runs through; null: the platform's."
+            success_redirect_url:
+              type: string
+              nullable: true
+              description: Where the page sends the person when done.
+            backfill_days:
+              type: integer
+              description: Days of history mirrored at connect.
+            display_name:
+              type: string
+              nullable: true
+            label:
+              type: string
+              nullable: true
+              description: The customer's own tag; carried by the IMAP form.
+            client_reference:
+              type: string
+              nullable: true
+              description: The caller's own id of the link; email-accounts.signed-in says it.
+            connect_url:
+              type: string
+              description: The link itself. It stays the same through extend and changes on renew. Whoever holds it can connect a mailbox to the workspace.
+            status:
+              type: string
+              enum:
+                - active
+                - expired
+                - used
+                - revoked
+              description: "active: it opens. expired: past expires_at; extend or renew opens it again. used: a mailbox was connected through it. revoked: cancelled. used and revoked are final."
+            expires_at:
+              type: string
+            last_opened_at:
+              type: string
+              nullable: true
+              description: The last time its page was opened.
+            used_at:
+              type: string
+              nullable: true
+            connected_email_account_sid:
+              type: string
+              nullable: true
+              description: The mailbox its completed connect landed.
+            revoked_at:
+              type: string
+              nullable: true
+            created_by:
+              type: object
+              nullable: true
+              properties:
+                actor_type:
+                  type: string
+                  enum:
+                    - user
+                    - support
+                    - api_key
+                    - system
+                    - agent
+                actor_sid:
+                  type: string
+                  nullable: true
+                team_sid:
+                  type: string
+                actor_name:
+                  type: string
+                  nullable: true
+                  description: The OAuth client that acted ("Claude", "n8n"); null for a user, an API key or a system job.
+                oauth_client_sid:
+                  type: string
+                  nullable: true
+                  description: The acting OAuth client (id_oc_*); null off the OAuth path.
+                reason:
+                  type: string
+                  nullable: true
+                  description: Why a system actor wrote the row (snapshot_capture_job, ...); null otherwise.
+                permissions:
+                  type: object
+                  additionalProperties: {}
+                  description: "Internal audit context: the grant set the actor held at write time. Not a contract."
+                cluster_id:
+                  type: integer
+                  nullable: true
+                  description: "Internal audit context: the cluster that served the write."
+                trace_id:
+                  type: string
+                  nullable: true
+                  description: "Internal audit context: the trace id of the request that wrote the row."
+              required:
+                - actor_type
+                - actor_sid
+                - team_sid
+                - permissions
+              description: Who asked for the link.
+            created_at:
+              type: string
+              nullable: true
+            updated_at:
+              type: string
+              nullable: true
+          required:
+            - sid
+            - team_sid
+            - email_box_sid
+            - provider
+            - email_account_sid
+            - email_oauth_app_sid
+            - success_redirect_url
+            - backfill_days
+            - display_name
+            - label
+            - client_reference
+            - connect_url
+            - status
+            - expires_at
+            - last_opened_at
+            - used_at
+            - connected_email_account_sid
+            - revoked_at
+            - created_by
+            - created_at
             - updated_at
         included:
           type: object
@@ -13163,6 +13815,214 @@ components:
         - item
         - result
         - meta
+    RenewEmailConnectLinkRequest:
+      type: object
+      description: Request body of `renew_email_connect_link`.
+      properties:
+        ttl_hours:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 720
+          description: "How long the link lives from now, in hours: 1 to 720 (30 days). Default 168 (7 days)."
+    RenewEmailConnectLinkResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        operation:
+          type: string
+          enum:
+            - action
+        action:
+          type: string
+          description: kebab-case verb; matches the route segment.
+        item:
+          type: object
+          nullable: true
+          properties:
+            sid:
+              type: string
+            team_sid:
+              type: string
+            email_box_sid:
+              type: string
+              nullable: true
+              description: The email server the mailbox lands on.
+            provider:
+              type: string
+              nullable: true
+              description: "google, microsoft or imap_smtp; null: the mailbox owner picks on the page."
+            email_account_sid:
+              type: string
+              nullable: true
+              description: "Set on a reconnect link: the mailbox it gives new credentials to."
+            email_oauth_app_sid:
+              type: string
+              nullable: true
+              description: "The team's sign-in application the consent runs through; null: the platform's."
+            success_redirect_url:
+              type: string
+              nullable: true
+              description: Where the page sends the person when done.
+            backfill_days:
+              type: integer
+              description: Days of history mirrored at connect.
+            display_name:
+              type: string
+              nullable: true
+            label:
+              type: string
+              nullable: true
+              description: The customer's own tag; carried by the IMAP form.
+            client_reference:
+              type: string
+              nullable: true
+              description: The caller's own id of the link; email-accounts.signed-in says it.
+            connect_url:
+              type: string
+              description: The link itself. It stays the same through extend and changes on renew. Whoever holds it can connect a mailbox to the workspace.
+            status:
+              type: string
+              enum:
+                - active
+                - expired
+                - used
+                - revoked
+              description: "active: it opens. expired: past expires_at; extend or renew opens it again. used: a mailbox was connected through it. revoked: cancelled. used and revoked are final."
+            expires_at:
+              type: string
+            last_opened_at:
+              type: string
+              nullable: true
+              description: The last time its page was opened.
+            used_at:
+              type: string
+              nullable: true
+            connected_email_account_sid:
+              type: string
+              nullable: true
+              description: The mailbox its completed connect landed.
+            revoked_at:
+              type: string
+              nullable: true
+            created_by:
+              type: object
+              nullable: true
+              properties:
+                actor_type:
+                  type: string
+                  enum:
+                    - user
+                    - support
+                    - api_key
+                    - system
+                    - agent
+                actor_sid:
+                  type: string
+                  nullable: true
+                team_sid:
+                  type: string
+                actor_name:
+                  type: string
+                  nullable: true
+                  description: The OAuth client that acted ("Claude", "n8n"); null for a user, an API key or a system job.
+                oauth_client_sid:
+                  type: string
+                  nullable: true
+                  description: The acting OAuth client (id_oc_*); null off the OAuth path.
+                reason:
+                  type: string
+                  nullable: true
+                  description: Why a system actor wrote the row (snapshot_capture_job, ...); null otherwise.
+                permissions:
+                  type: object
+                  additionalProperties: {}
+                  description: "Internal audit context: the grant set the actor held at write time. Not a contract."
+                cluster_id:
+                  type: integer
+                  nullable: true
+                  description: "Internal audit context: the cluster that served the write."
+                trace_id:
+                  type: string
+                  nullable: true
+                  description: "Internal audit context: the trace id of the request that wrote the row."
+              required:
+                - actor_type
+                - actor_sid
+                - team_sid
+                - permissions
+              description: Who asked for the link.
+            created_at:
+              type: string
+              nullable: true
+            updated_at:
+              type: string
+              nullable: true
+          required:
+            - sid
+            - team_sid
+            - email_box_sid
+            - provider
+            - email_account_sid
+            - email_oauth_app_sid
+            - success_redirect_url
+            - backfill_days
+            - display_name
+            - label
+            - client_reference
+            - connect_url
+            - status
+            - expires_at
+            - last_opened_at
+            - used_at
+            - connected_email_account_sid
+            - revoked_at
+            - created_by
+            - created_at
+            - updated_at
+        result:
+          type: object
+          properties: {}
+        meta:
+          type: object
+          properties:
+            trace_id:
+              type: string
+              description: UUID v7; same 128-bit value as the X-Trace-Id header.
+            span_id:
+              type: string
+              pattern: ^[0-9a-f]{16}$
+              description: 16 hex chars, root span of this request.
+            timestamp:
+              type: string
+              description: ISO 8601 UTC (Y-m-dTH:i:sZ), response time.
+            duration_ms:
+              type: integer
+              minimum: 0
+              description: Server-side wall clock.
+            team_sid:
+              type: string
+              nullable: true
+              description: The team this call ran in (the token team, or the team_sid override). Null when unauthenticated; absent from pre-2026-08-20 backends.
+            actor_type:
+              type: string
+              nullable: true
+              description: user | agent | api_key | system. Null when unauthenticated; absent from pre-2026-08-20 backends.
+          required:
+            - trace_id
+            - span_id
+            - timestamp
+            - duration_ms
+      required:
+        - success
+        - operation
+        - action
+        - item
+        - result
+        - meta
     RequestEmailAccountConnectLinkRequest:
       type: object
       description: Request body of `request_email_account_connect_link`.
@@ -13209,6 +14069,12 @@ components:
           maxLength: 128
           pattern: ^[A-Za-z0-9._:-]+$
           description: "Your own id of this link, an id and not text: up to 128 ASCII letters, digits, '.', '_', ':' and '-'. email-accounts.signed-in says it when the owner signs the mailbox in. No other webhook carries it and the mailbox keeps none."
+        ttl_hours:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 720
+          description: "How long the link lives from now, in hours: 1 to 720 (30 days). Default 168 (7 days)."
     RequestEmailAccountConnectLinkResponse:
       type: object
       properties:
@@ -13239,9 +14105,13 @@ components:
               type: string
               nullable: true
               description: The reference the link carries, as it was taken; null for none.
+            email_connect_link_sid:
+              type: string
+              description: "The link's own record (em_cl_...): read, extend, renew or revoke it with the email_connect_links tools."
           required:
             - connect_url
             - expires_at
+            - email_connect_link_sid
         meta:
           type: object
           properties:
@@ -13784,6 +14654,209 @@ components:
               description: The audit row of the change; null when the call changed nothing.
           required:
             - activity_log
+        meta:
+          type: object
+          properties:
+            trace_id:
+              type: string
+              description: UUID v7; same 128-bit value as the X-Trace-Id header.
+            span_id:
+              type: string
+              pattern: ^[0-9a-f]{16}$
+              description: 16 hex chars, root span of this request.
+            timestamp:
+              type: string
+              description: ISO 8601 UTC (Y-m-dTH:i:sZ), response time.
+            duration_ms:
+              type: integer
+              minimum: 0
+              description: Server-side wall clock.
+            team_sid:
+              type: string
+              nullable: true
+              description: The team this call ran in (the token team, or the team_sid override). Null when unauthenticated; absent from pre-2026-08-20 backends.
+            actor_type:
+              type: string
+              nullable: true
+              description: user | agent | api_key | system. Null when unauthenticated; absent from pre-2026-08-20 backends.
+          required:
+            - trace_id
+            - span_id
+            - timestamp
+            - duration_ms
+      required:
+        - success
+        - operation
+        - action
+        - item
+        - result
+        - meta
+    RevokeEmailConnectLinkResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        operation:
+          type: string
+          enum:
+            - action
+        action:
+          type: string
+          description: kebab-case verb; matches the route segment.
+        item:
+          type: object
+          nullable: true
+          properties:
+            sid:
+              type: string
+            team_sid:
+              type: string
+            email_box_sid:
+              type: string
+              nullable: true
+              description: The email server the mailbox lands on.
+            provider:
+              type: string
+              nullable: true
+              description: "google, microsoft or imap_smtp; null: the mailbox owner picks on the page."
+            email_account_sid:
+              type: string
+              nullable: true
+              description: "Set on a reconnect link: the mailbox it gives new credentials to."
+            email_oauth_app_sid:
+              type: string
+              nullable: true
+              description: "The team's sign-in application the consent runs through; null: the platform's."
+            success_redirect_url:
+              type: string
+              nullable: true
+              description: Where the page sends the person when done.
+            backfill_days:
+              type: integer
+              description: Days of history mirrored at connect.
+            display_name:
+              type: string
+              nullable: true
+            label:
+              type: string
+              nullable: true
+              description: The customer's own tag; carried by the IMAP form.
+            client_reference:
+              type: string
+              nullable: true
+              description: The caller's own id of the link; email-accounts.signed-in says it.
+            connect_url:
+              type: string
+              description: The link itself. It stays the same through extend and changes on renew. Whoever holds it can connect a mailbox to the workspace.
+            status:
+              type: string
+              enum:
+                - active
+                - expired
+                - used
+                - revoked
+              description: "active: it opens. expired: past expires_at; extend or renew opens it again. used: a mailbox was connected through it. revoked: cancelled. used and revoked are final."
+            expires_at:
+              type: string
+            last_opened_at:
+              type: string
+              nullable: true
+              description: The last time its page was opened.
+            used_at:
+              type: string
+              nullable: true
+            connected_email_account_sid:
+              type: string
+              nullable: true
+              description: The mailbox its completed connect landed.
+            revoked_at:
+              type: string
+              nullable: true
+            created_by:
+              type: object
+              nullable: true
+              properties:
+                actor_type:
+                  type: string
+                  enum:
+                    - user
+                    - support
+                    - api_key
+                    - system
+                    - agent
+                actor_sid:
+                  type: string
+                  nullable: true
+                team_sid:
+                  type: string
+                actor_name:
+                  type: string
+                  nullable: true
+                  description: The OAuth client that acted ("Claude", "n8n"); null for a user, an API key or a system job.
+                oauth_client_sid:
+                  type: string
+                  nullable: true
+                  description: The acting OAuth client (id_oc_*); null off the OAuth path.
+                reason:
+                  type: string
+                  nullable: true
+                  description: Why a system actor wrote the row (snapshot_capture_job, ...); null otherwise.
+                permissions:
+                  type: object
+                  additionalProperties: {}
+                  description: "Internal audit context: the grant set the actor held at write time. Not a contract."
+                cluster_id:
+                  type: integer
+                  nullable: true
+                  description: "Internal audit context: the cluster that served the write."
+                trace_id:
+                  type: string
+                  nullable: true
+                  description: "Internal audit context: the trace id of the request that wrote the row."
+              required:
+                - actor_type
+                - actor_sid
+                - team_sid
+                - permissions
+              description: Who asked for the link.
+            created_at:
+              type: string
+              nullable: true
+            updated_at:
+              type: string
+              nullable: true
+          required:
+            - sid
+            - team_sid
+            - email_box_sid
+            - provider
+            - email_account_sid
+            - email_oauth_app_sid
+            - success_redirect_url
+            - backfill_days
+            - display_name
+            - label
+            - client_reference
+            - connect_url
+            - status
+            - expires_at
+            - last_opened_at
+            - used_at
+            - connected_email_account_sid
+            - revoked_at
+            - created_by
+            - created_at
+            - updated_at
+        result:
+          type: object
+          properties:
+            already_revoked:
+              type: boolean
+              description: "true: the link was revoked before this call, and nothing changed."
+          required:
+            - already_revoked
         meta:
           type: object
           properties:
@@ -19163,6 +20236,358 @@ components:
           required:
             - total_count
             - groups
+      required:
+        - success
+        - operation
+        - items
+        - pagination
+        - applied_filters
+        - includes
+        - meta
+    SearchEmailConnectLinksRequest:
+      type: object
+      description: Request body of `search_email_connect_links`.
+      properties:
+        filter:
+          type: object
+          properties:
+            sid:
+              type: object
+              properties:
+                eq:
+                  type: string
+                in:
+                  type: array
+                  items:
+                    type: string
+              additionalProperties: false
+            status:
+              type: object
+              properties:
+                eq:
+                  type: string
+                  enum:
+                    - active
+                    - expired
+                    - used
+                    - revoked
+                in:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - active
+                      - expired
+                      - used
+                      - revoked
+              additionalProperties: false
+              description: "Read off the row: { eq: active } for the links that open now, { in: [active, expired] } for the ones extend and renew still take."
+            provider:
+              type: object
+              properties:
+                eq:
+                  type: string
+                in:
+                  type: array
+                  items:
+                    type: string
+                is_null:
+                  type: boolean
+              additionalProperties: false
+              description: "google, microsoft or imap_smtp; { is_null: true }: the links that leave the pick to the owner."
+            email_account_sid:
+              type: object
+              properties:
+                eq:
+                  type: string
+                in:
+                  type: array
+                  items:
+                    type: string
+                is_null:
+                  type: boolean
+              additionalProperties: false
+              description: "{ eq: em_ac_... }: a mailbox's reconnect links; { is_null: true }: the links for a new mailbox."
+            client_reference:
+              type: object
+              properties:
+                eq:
+                  type: string
+                in:
+                  type: array
+                  items:
+                    type: string
+              additionalProperties: false
+              description: Your own id of the link, exact.
+            created_at:
+              type: object
+              properties:
+                gte:
+                  type: string
+                lte:
+                  type: string
+                gt:
+                  type: string
+                lt:
+                  type: string
+              additionalProperties: false
+            expires_at:
+              type: object
+              properties:
+                gte:
+                  type: string
+                lte:
+                  type: string
+                gt:
+                  type: string
+                lt:
+                  type: string
+              additionalProperties: false
+        sort:
+          type: object
+          properties:
+            field:
+              type: string
+              enum:
+                - created_at
+                - expires_at
+            direction:
+              type: string
+              enum:
+                - asc
+                - desc
+              description: Default desc.
+          required:
+            - field
+        page_size:
+          type: integer
+          minimum: 0
+          maximum: 200
+          description: 0..200, default 50. page_size=0 = count-only, page_size=1 = getFirst.
+        cursor:
+          type: string
+          nullable: true
+          description: Opaque forward cursor from a previous response pagination.next_cursor.
+    SearchEmailConnectLinksResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        operation:
+          type: string
+          enum:
+            - search
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              item:
+                type: object
+                properties:
+                  sid:
+                    type: string
+                  team_sid:
+                    type: string
+                  email_box_sid:
+                    type: string
+                    nullable: true
+                    description: The email server the mailbox lands on.
+                  provider:
+                    type: string
+                    nullable: true
+                    description: "google, microsoft or imap_smtp; null: the mailbox owner picks on the page."
+                  email_account_sid:
+                    type: string
+                    nullable: true
+                    description: "Set on a reconnect link: the mailbox it gives new credentials to."
+                  email_oauth_app_sid:
+                    type: string
+                    nullable: true
+                    description: "The team's sign-in application the consent runs through; null: the platform's."
+                  success_redirect_url:
+                    type: string
+                    nullable: true
+                    description: Where the page sends the person when done.
+                  backfill_days:
+                    type: integer
+                    description: Days of history mirrored at connect.
+                  display_name:
+                    type: string
+                    nullable: true
+                  label:
+                    type: string
+                    nullable: true
+                    description: The customer's own tag; carried by the IMAP form.
+                  client_reference:
+                    type: string
+                    nullable: true
+                    description: The caller's own id of the link; email-accounts.signed-in says it.
+                  connect_url:
+                    type: string
+                    description: The link itself. It stays the same through extend and changes on renew. Whoever holds it can connect a mailbox to the workspace.
+                  status:
+                    type: string
+                    enum:
+                      - active
+                      - expired
+                      - used
+                      - revoked
+                    description: "active: it opens. expired: past expires_at; extend or renew opens it again. used: a mailbox was connected through it. revoked: cancelled. used and revoked are final."
+                  expires_at:
+                    type: string
+                  last_opened_at:
+                    type: string
+                    nullable: true
+                    description: The last time its page was opened.
+                  used_at:
+                    type: string
+                    nullable: true
+                  connected_email_account_sid:
+                    type: string
+                    nullable: true
+                    description: The mailbox its completed connect landed.
+                  revoked_at:
+                    type: string
+                    nullable: true
+                  created_by:
+                    type: object
+                    nullable: true
+                    properties:
+                      actor_type:
+                        type: string
+                        enum:
+                          - user
+                          - support
+                          - api_key
+                          - system
+                          - agent
+                      actor_sid:
+                        type: string
+                        nullable: true
+                      team_sid:
+                        type: string
+                      actor_name:
+                        type: string
+                        nullable: true
+                        description: The OAuth client that acted ("Claude", "n8n"); null for a user, an API key or a system job.
+                      oauth_client_sid:
+                        type: string
+                        nullable: true
+                        description: The acting OAuth client (id_oc_*); null off the OAuth path.
+                      reason:
+                        type: string
+                        nullable: true
+                        description: Why a system actor wrote the row (snapshot_capture_job, ...); null otherwise.
+                      permissions:
+                        type: object
+                        additionalProperties: {}
+                        description: "Internal audit context: the grant set the actor held at write time. Not a contract."
+                      cluster_id:
+                        type: integer
+                        nullable: true
+                        description: "Internal audit context: the cluster that served the write."
+                      trace_id:
+                        type: string
+                        nullable: true
+                        description: "Internal audit context: the trace id of the request that wrote the row."
+                    required:
+                      - actor_type
+                      - actor_sid
+                      - team_sid
+                      - permissions
+                    description: Who asked for the link.
+                  created_at:
+                    type: string
+                    nullable: true
+                  updated_at:
+                    type: string
+                    nullable: true
+                required:
+                  - sid
+                  - team_sid
+                  - email_box_sid
+                  - provider
+                  - email_account_sid
+                  - email_oauth_app_sid
+                  - success_redirect_url
+                  - backfill_days
+                  - display_name
+                  - label
+                  - client_reference
+                  - connect_url
+                  - status
+                  - expires_at
+                  - last_opened_at
+                  - used_at
+                  - connected_email_account_sid
+                  - revoked_at
+                  - created_by
+                  - created_at
+                  - updated_at
+              included:
+                type: object
+                additionalProperties: {}
+            required:
+              - item
+              - included
+        pagination:
+          type: object
+          properties:
+            next_cursor:
+              type: string
+              nullable: true
+            has_more:
+              type: boolean
+            total_count:
+              type: integer
+              nullable: true
+          required:
+            - next_cursor
+            - has_more
+            - total_count
+        applied_filters:
+          type: object
+          additionalProperties: {}
+        includes:
+          type: array
+          items:
+            type: string
+        meta:
+          type: object
+          properties:
+            trace_id:
+              type: string
+              description: UUID v7; same 128-bit value as the X-Trace-Id header.
+            span_id:
+              type: string
+              pattern: ^[0-9a-f]{16}$
+              description: 16 hex chars, root span of this request.
+            timestamp:
+              type: string
+              description: ISO 8601 UTC (Y-m-dTH:i:sZ), response time.
+            duration_ms:
+              type: integer
+              minimum: 0
+              description: Server-side wall clock.
+            team_sid:
+              type: string
+              nullable: true
+              description: The team this call ran in (the token team, or the team_sid override). Null when unauthenticated; absent from pre-2026-08-20 backends.
+            actor_type:
+              type: string
+              nullable: true
+              description: user | agent | api_key | system. Null when unauthenticated; absent from pre-2026-08-20 backends.
+          required:
+            - trace_id
+            - span_id
+            - timestamp
+            - duration_ms
+        counts:
+          type: object
+          additionalProperties: {}
       required:
         - success
         - operation
