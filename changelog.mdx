@@ -3,6 +3,26 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-11-30" description="LinkedIn: the searches read the whole results page again">
+  **Searches read the whole results page.** LinkedIn now sends the data of its search pages in parts. The
+  searches of people, companies, jobs, events, groups, courses, products, schools and service providers
+  (`search-people`, `search-companies`, `search-jobs`, `search-events`, `search-groups`, `search-courses`,
+  `search-products`, `search-schools`, `search-service-providers`) could catch only the part that came first, so
+  some of them answered a retryable error after waiting out the page: about one search in thirteen in the week to
+  2026-11-30. Every search now reads all the parts before it answers.
+</Update>
+
+<Update label="2026-11-30" description="LinkedIn: a skill nobody has endorsed yet carries its skill_id, so endorse-skill can pick it">
+  **A skill with no endorsements has its id.** `person-skills` returns `skill_id` (the `skills` of
+  `person-full-profile` carry it as `id`) for every skill the reading account may endorse (a 1st-degree connection's
+  skills), one nobody has endorsed yet included, and retracting the last endorsement of a skill no longer takes its id
+  away. Such a skill used to come back with its name only, so `endorse-skill` answered `409 no_endorsable_skills` for
+  a connection whose skills were all unendorsed and `endorse-skill-by-id` had no id to take. A read answered from your
+  team's cache (`served_from_cache: true`) keeps the shape it was read with: one taken before this release, or by a
+  team account that is not connected to the member, may lack these ids until its window runs out (7 days for
+  `person-skills`, 24 hours for the full profile).
+</Update>
+
 <Update label="2026-11-30" description="Email: a connect link lives seven days and can be extended, renewed or revoked, and a sign-in through it lasts as long as the link">
   **The hosted connect link is a record now.** `request_email_account_connect_link` takes `ttl_hours` (seven days by
   default) and answers the link itself: a short `connect_url` (`/connect/em_cl_...`), its `expires_at` and its status.
