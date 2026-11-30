@@ -103,6 +103,7 @@ reason is thrown without a sentence). 324 reasons across 4 services.
 | `domain_required` | domain is required. | id |
 | `duplicate_host_port` | An automation server is already registered at this ip and port. | linkedin |
 | `email_account_on_another_box` | Some of these mailboxes are on a different email server than the one named as the source. | id |
+| `email_account_on_another_server` | This address is already a mailbox of this workspace on another of its email servers (context.email_box_sid, context.email_box_name; the mailbox is context.email_account_sid), and a workspace holds one mailbox per address, so nothing was connected; use it on that server, move it to this one (Email Accounts, Move to another server), or delete it there and connect it here again. | email |
 | `email_box_already_on_plan` | This email server is already on that plan. | id |
 | `email_box_already_provisioned` | The failed operation of this email server is a build (context.run), and the server was built and has served since, so the build is not run again on it. Nothing was changed. | id |
 | `email_box_busy` | This email server is in the middle of a change; wait for it to finish. | id |
@@ -134,10 +135,9 @@ reason is thrown without a sentence). 324 reasons across 4 services.
 | `handover_in_flight` | A handover of this account is already in progress; wait for it to finish. | id |
 | `handover_in_progress` | Another handover of this account is still in progress; finish or cancel it first. | linkedin |
 | `handover_payload_mismatch` | The handover rows do not carry the role this step expects; the handover is out of order. | linkedin |
-| `header_not_allowed` | A send may set X-* headers, List-Unsubscribe and Reply-To, each named in printable ASCII with no space or colon; drop or rename the header _the field_ names. | email |
+| `header_not_allowed` | A send may set X-* headers, List-Unsubscribe, List-Unsubscribe-Post and Reply-To, each named in printable ASCII with no space or colon, and List-Unsubscribe-Post once, beside a List-Unsubscribe of the same send that holds an https link; drop or rename the header _the field_ names. | email |
 | `header_reserved` | X-Gtm-Message-Sid is the mark the platform stamps on every send, by which check-sent and the Sent-folder sync find it, so a send cannot set it; drop it. | email |
-| `header_set_by_platform` | This send carries the platform's own one-click List-Unsubscribe, which records an unsubscribe on the stop-list, so it cannot carry another; send without the header, or with track_opens and track_clicks off and no unsubscribe link in the body. | email |
-| `header_value_invalid` | A header value cannot hold a line break, and Reply-To takes one or more email addresses separated by commas; fix the value _the field_ names. | email |
+| `header_value_invalid` | A header value cannot hold a line break, Reply-To takes one or more email addresses separated by commas, and List-Unsubscribe-Post takes the one value List-Unsubscribe=One-Click; fix the value _the field_ names. | email |
 | `held_by_another_send` | Another send of the same mail to the same recipients is on its way or may already have gone out (context.blocking_activity_log_sid names its attempt, context.blocking_email_message_sid its row, when known), so this one was not sent; ask again after context.retry_after. | email |
 | `holder_team_unavailable` | The receiving workspace does not exist or is not active. | id |
 | `hostname_being_removed` | **id:** This hostname is still being taken off the edge after its tracking domain was deleted; try again in a few minutes.<br/>**email:** This host name was removed a moment ago and is still being taken down. Try again in a few minutes. | id, email |
