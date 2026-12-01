@@ -8626,7 +8626,7 @@ paths:
       operationId: scrape_linkedin_search_courses
       summary: Scrape LinkedIn Learning course search
       description: |-
-        One page of a LinkedIn LEARNING course search, the sixth row kind here: `filters` OR a pasted /search/results/learning/ `url` (that screen, NOT /courses/), exactly one of the two. filters is a REQUIRED keywords plus two closed vocabularies, difficulty and time_to_complete, whose snake_case values the NODE maps onto LinkedIn's own labels, so never send a label yourself; the screen's software and subject facets need the url form. Rows are courses keyed by course_slug (this wire has no numeric id), with a tracking-free /learning/ URL, title, instructor, a normalised duration, the release and viewer lines as printed, and artwork. WARNING, the English dependency is TOTAL, as on groups: the title is read out of the "Save the course X" button label and a card without a readable title is DROPPED, so a non-English executor returns ZERO rows at success. Page on has_more, never on paging.total.
+        One page of a LinkedIn LEARNING course search, the sixth row kind here: `filters` OR a pasted /search/results/learning/ `url` (that screen, NOT /courses/), exactly one of the two. filters is a REQUIRED keywords plus two closed vocabularies, difficulty and time_to_complete, whose snake_case values the NODE maps onto LinkedIn's own labels, so never send a label yourself; the screen's software and subject facets need the url form. Rows are courses keyed by course_slug (this wire has no numeric id), with a tracking-free /learning/ URL, title, instructor, a normalised duration, the release and viewer lines as printed, and artwork. Rows and fields come back on any interface language, duration_text included: it is read from LinkedIn's English accessible form, and the results page is opened in English (node 2026-12-01). Only a page LinkedIn still serves in another language reads it null, and there author and released_text also need the card's short duration ("6h 14m"). Page on has_more, never on paging.total.
 
         Contract:
         - MCP tool `scrape_linkedin_search_courses`, registry package `mcp.linkedin/linkedin_scraping`, mount `linkedin.scraping`.
@@ -8669,7 +8669,7 @@ paths:
       operationId: scrape_linkedin_search_events
       summary: Scrape event search
       description: |-
-        One page of a LinkedIn EVENT search. `filters` carries keywords and NOTHING else (this engine has no location, date, type or organizer facet, and any other key is refused by name), so a pasted /search/results/events/ `url` is the only way to any facet the events screen itself offers: send exactly one of the two. Rows are events keyed by event_ln_id, with a tracking-free /events/ URL, title, the date and location lines as printed, the organizer when the card names one, the blurb, the attendee counter (0 is real, null is unread) and a cover image. The English dependency is PARTIAL: rows still come back on another interface language, but date_text and location_text can swap and organizer and attendee_count go null, silently. Page on with has_more, never on paging.total.
+        One page of a LinkedIn EVENT search. `filters` carries keywords and NOTHING else (this engine has no location, date, type or organizer facet, and any other key is refused by name), so a pasted /search/results/events/ `url` is the only way to any facet the events screen itself offers: send exactly one of the two. Rows are events keyed by event_ln_id, with a tracking-free /events/ URL, title, the date and location lines as printed, the organizer when the card names one, the blurb, the attendee counter (0 is real, null is unread) and a cover image. Rows and fields come back on any interface language, and since the results page is opened in English (node 2026-12-01) so do the two reads that need the English page, organizer and the zero-attendee state (attendee_count 0); only a page LinkedIn still serves in another language leaves them null. Page on with has_more, never on paging.total.
 
         Contract:
         - MCP tool `scrape_linkedin_search_events`, registry package `mcp.linkedin/linkedin_scraping`, mount `linkedin.scraping`.
@@ -8712,7 +8712,7 @@ paths:
       operationId: scrape_linkedin_search_groups
       summary: Scrape group search
       description: |-
-        One page of a LinkedIn GROUP search, the fifth row kind on this surface. `filters` carries keywords and nothing else, exactly like the events search, so a pasted /search/results/groups/ `url` is the only way to anything the groups screen offers beyond a keyword: send exactly one of the two. Rows are groups keyed by group_ln_id, with a /groups/ URL, the name, Public or Private, the member counter both as printed and parsed (0 is real, null is unread), a best-effort blurb and a logo. WARNING, the English dependency is TOTAL, worse than the jobs search: the name is read out of English UI copy and a card whose name cannot be read is dropped, so a non-English executor returns ZERO rows and still reports success. Page on with has_more, never on paging.total.
+        One page of a LinkedIn GROUP search, the fifth row kind on this surface. `filters` carries keywords and nothing else, exactly like the events search, so a pasted /search/results/groups/ `url` is the only way to anything the groups screen offers beyond a keyword: send exactly one of the two. Rows are groups keyed by group_ln_id, with a /groups/ URL, the name, Public or Private, the member counter both as printed and parsed (0 is real, null is unread), a best-effort blurb and a logo. Rows and fields come back on any interface language, privacy included: it is read off the English "Public Group" / "Private Group" label, and the results page is opened in English (node 2026-12-01), so it fills on every account and is null only on a page LinkedIn still serves in another language. Page on with has_more, never on paging.total.
 
         Contract:
         - MCP tool `scrape_linkedin_search_groups`, registry package `mcp.linkedin/linkedin_scraping`, mount `linkedin.scraping`.
@@ -8755,7 +8755,7 @@ paths:
       operationId: scrape_linkedin_search_jobs
       summary: Scrape job-posting search
       description: |-
-        One page of a LinkedIn JOB-POSTING search, addressed EITHER by `filters` (keywords is REQUIRED here, which no other engine on this surface demands) OR by a pasted /jobs/search-results/ `url`, which is the only way to hybrid or on-site work, several locations, a radius around one, verified jobs and the other facet segments LinkedIn ships: exactly one of the two. Rows are postings keyed by job_ln_id, with a tracking-free /jobs/view/ URL, title, hiring company, location plus workplace_type, listing age, the salary line as printed, and the Easy Apply / early-applicant / verified flags. Card text is read off an ENGLISH LinkedIn UI: an executor whose interface is another language returns zero rows and still reports success. Page on with has_more, never on paging.total.
+        One page of a LinkedIn JOB-POSTING search, addressed EITHER by `filters` (keywords is REQUIRED here, which no other engine on this surface demands) OR by a pasted /jobs/search-results/ `url`, which is the only way to hybrid or on-site work, several locations, a radius around one, verified jobs and the other facet segments LinkedIn ships: exactly one of the two. Rows are postings keyed by job_ln_id, with a tracking-free /jobs/view/ URL, title, hiring company, location plus workplace_type, listing age, the salary line as printed, and the Easy Apply / early-applicant / verified flags. Rows and fields come back on every account: the results page is opened in English (node 2026-12-01), so the card text is English, and a page LinkedIn still serves in another language reads too, its text as printed there. Page on with has_more, never on paging.total.
 
         Contract:
         - MCP tool `scrape_linkedin_search_jobs`, registry package `mcp.linkedin/linkedin_scraping`, mount `linkedin.scraping`.
@@ -8884,7 +8884,7 @@ paths:
       operationId: scrape_linkedin_search_products
       summary: Scrape LinkedIn product search
       description: |-
-        One page of a LinkedIn PRODUCT search, the seventh row kind here: `filters` OR a pasted /search/results/products/ `url`, exactly one of the two. filters is a REQUIRED keywords plus a one-way free_version toggle and two arrays of digit-string ids that come from DIFFERENT places: product_category from param-id-lookup type=product_category, product_company from the ordinary organization id space. Nothing reconciles them, so a swapped id returns an empty page, not an error. Rows are product pages keyed by product_slug (the wire calls it product_id, but it is a slug and must never be sent back as an id), with a tracking-free /products/ URL, name, vendor, tagline, top features and a connections counter. Unlike courses, a non-English executor still returns named rows here, but category_text and tagline can silently carry the WRONG text. Page on has_more, never on paging.total.
+        One page of a LinkedIn PRODUCT search, the seventh row kind here: `filters` OR a pasted /search/results/products/ `url`, exactly one of the two. filters is a REQUIRED keywords plus a one-way free_version toggle and two arrays of digit-string ids that come from DIFFERENT places: product_category from param-id-lookup type=product_category, product_company from the ordinary organization id space. Nothing reconciles them, so a swapped id returns an empty page, not an error. Rows are product pages keyed by product_slug (the wire calls it product_id, but it is a slug and must never be sent back as an id), with a tracking-free /products/ URL, name, vendor, tagline, top features and a connections counter. Rows and fields come back on any interface language, top_features included: it is read through its English "Top Features:" label, and the results page is opened in English (node 2026-12-01); only a page LinkedIn still serves in another language reads it null. Page on has_more, never on paging.total.
 
         Contract:
         - MCP tool `scrape_linkedin_search_products`, registry package `mcp.linkedin/linkedin_scraping`, mount `linkedin.scraping`.
@@ -9056,7 +9056,7 @@ paths:
       operationId: scrape_linkedin_search_schools
       summary: Scrape LinkedIn school search
       description: |-
-        One page of a LinkedIn SCHOOL search, the eighth row kind here: `filters` OR a pasted /search/results/schools/ `url`, exactly one of the two. filters is a REQUIRED keywords and NOTHING else, the same one-member shape the events search has, so every facet the schools screen offers lives only in the url form. There is NO school-id filter: the ids param_id_lookup returns for type=school fit nothing here. Rows are school pages keyed by school_slug (the wire calls it school_id, it is a slug, it can be URL-encoded, and it is not that lookup id), with a tracking-free /school/ URL, name, location line, a students-and-alumni counter and a blurb. Names and slugs survive a non-English executor, but description can silently carry the students line. Page on has_more, never on paging.total.
+        One page of a LinkedIn SCHOOL search, the eighth row kind here: `filters` OR a pasted /search/results/schools/ `url`, exactly one of the two. filters is a REQUIRED keywords and NOTHING else, the same one-member shape the events search has, so every facet the schools screen offers lives only in the url form. There is NO school-id filter: the ids param_id_lookup returns for type=school fit nothing here. Rows are school pages keyed by school_slug (the wire calls it school_id, it is a slug, it can be URL-encoded, and it is not that lookup id), with a tracking-free /school/ URL, name, location line, a students-and-alumni counter and a blurb. Rows and fields come back on any interface language. Page on has_more, never on paging.total.
 
         Contract:
         - MCP tool `scrape_linkedin_search_schools`, registry package `mcp.linkedin/linkedin_scraping`, mount `linkedin.scraping`.
@@ -47301,7 +47301,7 @@ components:
                   connection_degree:
                     type: string
                     nullable: true
-                    description: "The degree as the engine prints it: 1st, 2nd, 3rd or 3rd+ on the regular engines; 1st, 2nd, 3rd or out_of_network on Sales Navigator (its 3rd covers the 3rd degree and beyond) and Recruiter."
+                    description: "The degree: 1st, 2nd, 3rd or 3rd+ on the regular engines, in LinkedIn's English spelling on any interface language, read off the badge's digit and short ordinal mark (a German card's \"3.+\" reads 3rd+; English and German verified, and a badge written another way reads null); 1st, 2nd, 3rd or out_of_network on Sales Navigator (its 3rd covers the 3rd degree and beyond) and Recruiter."
                   first_name:
                     type: string
                     nullable: true
@@ -47550,7 +47550,7 @@ components:
                   connection_degree:
                     type: string
                     nullable: true
-                    description: "The degree as the engine prints it: 1st, 2nd, 3rd or 3rd+ on the regular engines; 1st, 2nd, 3rd or out_of_network on Sales Navigator (its 3rd covers the 3rd degree and beyond) and Recruiter."
+                    description: "The degree: 1st, 2nd, 3rd or 3rd+ on the regular engines, in LinkedIn's English spelling on any interface language, read off the badge's digit and short ordinal mark (a German card's \"3.+\" reads 3rd+; English and German verified, and a badge written another way reads null); 1st, 2nd, 3rd or out_of_network on Sales Navigator (its 3rd covers the 3rd degree and beyond) and Recruiter."
                 required:
                   - ln_member_id
                   - ln_id
@@ -49278,7 +49278,7 @@ components:
                     description: https://www.linkedin.com/learning/{course_slug}/ , composed from the slug, so it is stable and free of tracking parameters.
                   title:
                     type: string
-                    description: Course title, read out of the English "Save the course <TITLE>" button label. A card whose title cannot be read is dropped, so this is never null, which is exactly why a non-English executor returns an empty page instead of untitled rows.
+                    description: Course title, read off the card's single bold text run. A card whose title cannot be read is dropped, so this is never null.
                   author:
                     type: string
                     nullable: true
@@ -49286,7 +49286,7 @@ components:
                   duration_text:
                     type: string
                     nullable: true
-                    description: "Course length, NORMALISED rather than quoted: the parser reads LinkedIn's accessible form (\"6 hours and 14 minutes\", \"1 day and 10 hours\"), folds days into hours and re-prints it compactly (\"34h 10m\", \"45m\"). It is not the string on the card and not a number of minutes, so parse it if you need arithmetic."
+                    description: "Course length, NORMALISED rather than quoted: the parser reads LinkedIn's accessible form (\"6 hours and 14 minutes\", \"1 day and 10 hours\"), folds days into hours and re-prints it compactly (\"34h 10m\", \"45m\"). It is not the string on the card and not a number of minutes, so parse it if you need arithmetic. That form is English, read on the English page the search opens (node 2026-12-01), so it fills on every account; null on a page LinkedIn still serves in another language."
                   released_text:
                     type: string
                     nullable: true
@@ -49480,7 +49480,7 @@ components:
                   organizer:
                     type: string
                     nullable: true
-                    description: The "By <name>" half of that same line, prefix stripped. null whenever the card printed no bullet, which is the common case, so null here means the card did not name an organizer rather than that the event has none.
+                    description: 'The "By <name>" half of that same line, prefix stripped. null whenever the card printed no bullet, which is the common case, so null here means the card did not name an organizer rather than that the event has none. Read off the English label: the page is opened in English (node 2026-12-01), so it fills on every account, and only a page LinkedIn still serves in another language, where the label stays glued to the name, reads null.'
                   description:
                     type: string
                     nullable: true
@@ -49488,7 +49488,7 @@ components:
                   attendee_count:
                     type: integer
                     nullable: true
-                    description: Attendees, parsed out of attendees_text. 0 is a REAL value and means the card said "Be the first attendee"; null means no counter was read at all. Do not conflate the two. A compact counter is rounded on the way in ("2.3K attendees" becomes 2300), so a large number is an approximation.
+                    description: Attendees, parsed out of attendees_text. 0 is a REAL value and means the card said "Be the first attendee", read on the English page the search opens (node 2026-12-01), so on every account (only a page LinkedIn still serves in another language keeps its zero state in attendees_text and reads null here); null means no number was read. Do not conflate the two. A compact counter is rounded on the way in ("2.3K attendees" becomes 2300), so a large number is an approximation.
                   attendees_text:
                     type: string
                     nullable: true
@@ -49668,11 +49668,11 @@ components:
                     description: https://www.linkedin.com/groups/{group_ln_id}/ , composed from the id, so it is stable and free of tracking parameters.
                   name:
                     type: string
-                    description: Group name. A card whose name cannot be read is dropped, so this is never null, which is exactly why a non-English executor returns an empty page instead of nameless rows.
+                    description: Group name. A card whose name cannot be read is dropped, so this is never null.
                   privacy:
                     type: string
                     nullable: true
-                    description: "\"Public\" or \"Private\", LinkedIn's own casing, read from the card's \"Public Group\" / \"Private Group\" label. English-only, so it goes null on any other interface language rather than guessing."
+                    description: "\"Public\" or \"Private\", LinkedIn's own casing, read from the card's \"Public Group\" / \"Private Group\" label. The page is opened in English (node 2026-12-01), so it fills on every account; on a page LinkedIn still serves in another language it goes null rather than guessing."
                   member_count:
                     type: integer
                     nullable: true
@@ -49684,7 +49684,7 @@ components:
                   description:
                     type: string
                     nullable: true
-                    description: "Best-effort blurb, ASSEMBLED rather than read: LinkedIn splits the text into several chunks, so the parser collects the human-looking strings in the card and joins them. It can pick up unrelated card copy, so do not hang hard product logic on it."
+                    description: "Best-effort blurb: the card's text after the members row, in order as printed, on any interface language. Only an English card with no members row falls back to joining its human-looking strings, which can pick up unrelated card copy, so do not hang hard product logic on it."
                   logo_url:
                     type: string
                     nullable: true
@@ -50257,7 +50257,7 @@ components:
                   connection_degree:
                     type: string
                     nullable: true
-                    description: "The degree as the engine prints it: 1st, 2nd, 3rd or 3rd+ on the regular engines; 1st, 2nd, 3rd or out_of_network on Sales Navigator (its 3rd covers the 3rd degree and beyond) and Recruiter."
+                    description: "The degree: 1st, 2nd, 3rd or 3rd+ on the regular engines, in LinkedIn's English spelling on any interface language, read off the badge's digit and short ordinal mark (a German card's \"3.+\" reads 3rd+; English and German verified, and a badge written another way reads null); 1st, 2nd, 3rd or out_of_network on Sales Navigator (its 3rd covers the 3rd degree and beyond) and Recruiter."
                 required:
                   - ln_member_id
                   - ln_id
@@ -50741,19 +50741,19 @@ components:
                   category_text:
                     type: string
                     nullable: true
-                    description: 'The category line as printed ("CRM Software"). ⚠️ Derived by elimination: it is the first small text run that is NOT the "By:" line, so on a non-English interface, where the By: test stops matching, this field can carry the COMPANY name instead. Unreliable rather than absent off English.'
+                    description: The category line as printed ("CRM Software").
                   company:
                     type: string
                     nullable: true
-                    description: "The vendor, from the card's \"By: <name>\" line with the prefix stripped. A bare NAME: no organization id and no link, so it cannot be fed into product_company without a separate lookup. Null on a non-English interface."
+                    description: "The vendor, from the card's \"By: <name>\" line with the prefix stripped. A bare NAME: no organization id and no link, so it cannot be fed into product_company without a separate lookup."
                   tagline:
                     type: string
                     nullable: true
-                    description: The product's one-line pitch. ⚠️ Picked as the longest remaining small-print run after the Top-Features and connections lines are excluded by their English prefixes. On a non-English interface both exclusions stop working, so this most often holds the TOP-FEATURES list (usually the longest run) and sometimes the connections line.
+                    description: The product's one-line pitch, picked as the longest remaining small-print run after the connections line (found by its place, on any interface language) and the "Top Features:" line (English, as the search opens the page in English since node 2026-12-01) are excluded.
                   top_features:
                     type: string
                     nullable: true
-                    description: The "Top Features:" line with the prefix stripped, a single comma-joined string rather than a list. Null when the card does not print one, and null on a non-English interface.
+                    description: 'The "Top Features:" line with the prefix stripped, a single comma-joined string rather than a list. Null when the card does not print one. Read off the English label: the page is opened in English (node 2026-12-01), so it fills on every account, and only a page LinkedIn still serves in another language reads null.'
                   connections_count:
                     type: integer
                     nullable: true
@@ -51565,7 +51565,7 @@ components:
                   connection_degree:
                     type: string
                     nullable: true
-                    description: "The degree as the engine prints it: 1st, 2nd, 3rd or 3rd+ on the regular engines; 1st, 2nd, 3rd or out_of_network on Sales Navigator (its 3rd covers the 3rd degree and beyond) and Recruiter."
+                    description: "The degree: 1st, 2nd, 3rd or 3rd+ on the regular engines, in LinkedIn's English spelling on any interface language, read off the badge's digit and short ordinal mark (a German card's \"3.+\" reads 3rd+; English and German verified, and a badge written another way reads null); 1st, 2nd, 3rd or out_of_network on Sales Navigator (its 3rd covers the 3rd degree and beyond) and Recruiter."
                   recruiter_id:
                     type: string
                     description: "The Recruiter (talent) profile id, AEMAA…: what send_linkedin_recruiter_message addresses as recipient_profile_id. Same member as ln_member_id."
@@ -52650,7 +52650,7 @@ components:
                   connection_degree:
                     type: string
                     nullable: true
-                    description: "The degree as the engine prints it: 1st, 2nd, 3rd or 3rd+ on the regular engines; 1st, 2nd, 3rd or out_of_network on Sales Navigator (its 3rd covers the 3rd degree and beyond) and Recruiter."
+                    description: "The degree: 1st, 2nd, 3rd or 3rd+ on the regular engines, in LinkedIn's English spelling on any interface language, read off the badge's digit and short ordinal mark (a German card's \"3.+\" reads 3rd+; English and German verified, and a badge written another way reads null); 1st, 2nd, 3rd or out_of_network on Sales Navigator (its 3rd covers the 3rd degree and beyond) and Recruiter."
                   first_name:
                     type: string
                     nullable: true
@@ -52891,7 +52891,7 @@ components:
                   location_text:
                     type: string
                     nullable: true
-                    description: The location line as printed ("Stanford, California"). Free text, never parsed into city / country. Positional rather than prefix-matched, so unlike the products category line it stays correct on a non-English interface; simply absent on schools that print none.
+                    description: The location line as printed ("Stanford, California"). Free text, never parsed into city / country. Positional rather than prefix-matched, so it stays correct on a non-English interface; simply absent on schools that print none.
                   students_alumni_count:
                     type: integer
                     nullable: true
@@ -52899,11 +52899,11 @@ components:
                   students_alumni_text:
                     type: string
                     nullable: true
-                    description: That same counter exactly as printed ("448K students and alumni on LinkedIn"). ⚠️ Read through the one English pattern on this card, so it goes null on a non-English interface, and see the description warning below.
+                    description: That same counter exactly as printed ("448K students and alumni on LinkedIn").
                   description:
                     type: string
                     nullable: true
-                    description: The school blurb. ⚠️ Picked as the longest small-print run once the students-and-alumni line is excluded by its English wording. On a non-English interface that exclusion stops working, so this field can silently hold the STUDENTS line instead of a description.
+                    description: The school blurb, picked as the longest small-print run once the students-and-alumni line is excluded.
                   logo_url:
                     type: string
                     nullable: true
@@ -53140,7 +53140,7 @@ components:
                   connection_degree:
                     type: string
                     nullable: true
-                    description: "The degree as the engine prints it: 1st, 2nd, 3rd or 3rd+ on the regular engines; 1st, 2nd, 3rd or out_of_network on Sales Navigator (its 3rd covers the 3rd degree and beyond) and Recruiter."
+                    description: "The degree: 1st, 2nd, 3rd or 3rd+ on the regular engines, in LinkedIn's English spelling on any interface language, read off the badge's digit and short ordinal mark (a German card's \"3.+\" reads 3rd+; English and German verified, and a badge written another way reads null); 1st, 2nd, 3rd or out_of_network on Sales Navigator (its 3rd covers the 3rd degree and beyond) and Recruiter."
                 required:
                   - ln_member_id
                   - ln_id
@@ -53527,7 +53527,7 @@ components:
                   connection_degree:
                     type: string
                     nullable: true
-                    description: "The degree as the engine prints it: 1st, 2nd, 3rd or 3rd+ on the regular engines; 1st, 2nd, 3rd or out_of_network on Sales Navigator (its 3rd covers the 3rd degree and beyond) and Recruiter."
+                    description: "The degree: 1st, 2nd, 3rd or 3rd+ on the regular engines, in LinkedIn's English spelling on any interface language, read off the badge's digit and short ordinal mark (a German card's \"3.+\" reads 3rd+; English and German verified, and a badge written another way reads null); 1st, 2nd, 3rd or out_of_network on Sales Navigator (its 3rd covers the 3rd degree and beyond) and Recruiter."
                 required:
                   - ln_member_id
                   - ln_id
