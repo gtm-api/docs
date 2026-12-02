@@ -9013,7 +9013,7 @@ paths:
       operationId: scrape_linkedin_search_sales_nav_people
       summary: Scrape Sales Navigator people search
       description: |-
-        One page of a Sales Navigator people search: richer facets than the regular engine (seniority, function, tenure, headcount, company type), no commercial-use limit, SN URNs (sn_id) on the rows. Every row carries the lead's current position and company (with the numeric company_ln_id), region, degree, seniority, tenure, About text and Sales Navigator badges, read from the search page's own answer at no extra cost, and paging.total is LinkedIn's count of the search. Addressed EITHER by `filters`, which carry the COMPLETE SN facet vocabulary, OR by a pasted /sales/search/people `url`: exactly one of the two. Typeahead members take [{id, text, exclude}] values from scrape_linkedin_sales_nav_param_id_lookup; the static-enum members list their ids inline and need no lookup. Needs an SN-capable executor (a non-SN own account gets 422 sales_nav_required; the auto-pick filters to SN seats).
+        One page of a Sales Navigator people search: richer facets than the regular engine (seniority, function, tenure, headcount, company type), no commercial-use limit, SN URNs (sn_id) on the rows. Every row carries the lead's current position and company (with the numeric company_ln_id), region, degree, seniority, tenure, About text and Sales Navigator badges, read from the search page's own answer at no extra cost, and paging.total is LinkedIn's count of the search. Addressed EITHER by `filters`, which carry the COMPLETE SN facet vocabulary, OR by a pasted /sales/search/people `url` (a lead list link, /sales/lists/people/<id>, is taken too): exactly one of the two. Typeahead members take [{id, text, exclude}] values from scrape_linkedin_sales_nav_param_id_lookup; the static-enum members list their ids inline and need no lookup. Needs an SN-capable executor (a non-SN own account gets 422 sales_nav_required; the auto-pick filters to SN seats).
 
         Contract:
         - MCP tool `scrape_linkedin_search_sales_nav_people`, registry package `mcp.linkedin/linkedin_scraping`, mount `linkedin.scraping`.
@@ -52221,8 +52221,8 @@ components:
           type: string
           nullable: true
           maxLength: 15000
-          pattern: ^https:\/\/www\.linkedin\.com\/sales\/search\/people
-          description: "EXCLUSIVE with `filters`: send url OR filters, never both (422) and never neither (422). A search URL built in the LinkedIn UI, and the escape hatch for everything the filter vocabulary cannot express. MUST start with https://www.linkedin.com/sales/search/people : a URL from another LinkedIn search screen is refused here and again by the backend (422 invalid_search_url), because running it would silently scrape the wrong thing."
+          pattern: ^https:\/\/www\.linkedin\.com\/sales\/(search\/people|lists\/people\/\d+([\/?#]|$))
+          description: "EXCLUSIVE with `filters`: send url OR filters, never both (422) and never neither (422). A search URL built in the Sales Navigator UI, and the escape hatch for everything the filter vocabulary cannot express. MUST start with https://www.linkedin.com/sales/search/people , or be the link of a lead list, https://www.linkedin.com/sales/lists/people/<id> : the list is read as the people search filtered by that list, the link's own page and sort are ignored (pass `page`), and the list has to be one the executor's seat can open. A URL from another LinkedIn screen is refused here and again by the backend (422 invalid_search_url)."
         filters:
           type: object
           nullable: true

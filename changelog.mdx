@@ -3,6 +3,15 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-12-02" description="LinkedIn: the Sales Navigator people search takes the link of a lead list">
+  **A lead list link runs as a search.** `scrape_linkedin_search_sales_nav_people` (`search-sales-nav-people`) takes in
+  `url` the link of a Sales Navigator lead list, `https://www.linkedin.com/sales/lists/people/<id>`, next to a
+  `/sales/search/people` link. The list is read as the people search filtered by that list, and its leads come back in
+  the same rows, with `paging.total` as LinkedIn's count. The link's own `page` and sort are ignored: `page` picks the
+  page, 25 leads each. The list has to be one the executor's seat can open. See
+  [People and company search](/kb/people-and-company-search).
+</Update>
+
 <Update label="2026-11-30" description="LinkedIn: the searches open the results page in English and read one in any interface language, so an account in another language answers like an English one">
   **Searches read their results in any interface language.** The searches found the rows and fields of a results
   page by LinkedIn's English wording, so an account whose LinkedIn is set to another language got rows back thin or

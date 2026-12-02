@@ -72,6 +72,11 @@ A pasted URL is prefix-checked first: a URL from another LinkedIn screen would s
 trailing slash, checked literally. Your `page` overrides the page or offset baked into the URL; every other query
 parameter rides through untouched.
 
+The Sales Navigator people search also takes the link of a lead list, `/sales/lists/people/<id>`, copied from the
+list's page. The list is read as the people search filtered by that list, so its leads come back in the same rows as
+any other search. The link's own `page` and sort are ignored: pass `page`, and the order is the search's. The list has
+to be one the executor's Sales Navigator seat can open.
+
 ```bash curl
 # The structured half, page 1
 curl -X POST "https://app.gtm-api.com/linkedin/v4/api/linkedin-scraping/search-people" \
