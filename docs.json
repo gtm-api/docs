@@ -264,6 +264,10 @@
     {
       "source": "/kb/email-is-not-supported-yet",
       "destination": "/kb/email-servers-and-mailboxes"
+    },
+    {
+      "source": "/api-reference/linkedin/linkedin_scraping/scrape-post-commenters",
+      "destination": "/api-reference/linkedin/linkedin_scraping/scrape-post-comments"
     }
   ]
 }
