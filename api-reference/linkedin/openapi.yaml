@@ -2904,7 +2904,7 @@ paths:
       operationId: reset_linkedin_account_sync
       summary: Reset account sync
       description: |-
-        Reset one or more sync tracks for the account and re-run them from scratch. ASYNC: returns pending refs to poll; DESTRUCTIVE: discards sync cursors.
+        Reset sync tracks of an account. Nothing is sent from the account until the re-read finishes: minutes for a small inbox, a day or more for a large one. It deletes the stored rows of each track and reads them again from zero within the account's daily read budget, going on the next day when a day's reads are used. ASYNC: result.initial_sync carries the sync's state and estimated end; then wait for the linkedin-accounts.initial-sync-done webhook or read the account with include initial_sync.
 
         Contract:
         - MCP tool `reset_linkedin_account_sync`, registry package `mcp.linkedin/linkedin_accounts`, mount `linkedin.accounts`.
@@ -44717,17 +44717,62 @@ components:
                 type: string
               expected_completion_seconds:
                 type: integer
+                nullable: true
                 minimum: 0
+                description: "Seconds until the account's sync should be through, the moment result.initial_sync.estimated_completion_at names; null while that is not known yet. The same on every ref: sending opens when the whole sync finishes, not one track."
               webhook_events:
                 type: array
                 items:
                   type: string
             required:
+              - activity_log_sid
               - expected_completion_seconds
               - webhook_events
         result:
           type: object
-          additionalProperties: {}
+          properties:
+            reset_types:
+              type: array
+              items:
+                type: string
+              description: The tracks that were reset.
+            enqueued_at:
+              type: string
+            initial_sync:
+              type: object
+              nullable: true
+              properties:
+                state:
+                  type: string
+                  description: syncing = reads are going out. waiting_for_reads = the sync is paced and goes on by itself at resumes_at. waiting_for_browser = start the browser or sign in again, nothing moves until then.
+                conversations_synced:
+                  type: integer
+                  minimum: 0
+                  description: Threads the sync has saved so far.
+                resumes_at:
+                  type: string
+                  nullable: true
+                  description: "ISO 8601: when the reads open again (waiting_for_reads), else null."
+                estimated_completion_at:
+                  type: string
+                  nullable: true
+                  description: "ISO 8601: about when the sync is through and sending opens. Null in the first minutes and while the browser is down."
+                estimated_days_left:
+                  type: integer
+                  nullable: true
+                  minimum: 0
+                  description: How many more times the day's reads open before that; 0 = today.
+              required:
+                - state
+                - conversations_synced
+                - resumes_at
+                - estimated_completion_at
+                - estimated_days_left
+              description: "The first sync the reset opened: its state and about when it is through. Nothing is sent from the account until then."
+          required:
+            - reset_types
+            - enqueued_at
+            - initial_sync
         meta:
           type: object
           properties:
