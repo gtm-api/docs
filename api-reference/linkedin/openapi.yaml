@@ -2904,7 +2904,7 @@ paths:
       operationId: request_join_linkedin_group
       summary: Request to join a LinkedIn group
       description: |-
-        Request membership in one LinkedIn group as the selected account. Pass the group_ln_id from scrape_linkedin_search_groups. A requested result means LinkedIn received the request. Membership may still require approval. Check the group in LinkedIn before repeating a call whose outcome is unknown.
+        Request membership in one LinkedIn group as the selected account. Pass the group_ln_id from scrape_linkedin_search_groups. Returns requested when approval is pending or joined when the account becomes a member immediately. Check the group in LinkedIn before repeating a call whose outcome is unknown.
 
         Contract:
         - MCP tool `request_join_linkedin_group`, registry package `mcp.linkedin/linkedin_accounts`, mount `linkedin.network`.
@@ -44686,7 +44686,8 @@ components:
               type: string
               enum:
                 - requested
-              description: LinkedIn acknowledged the membership request for this group.
+                - joined
+              description: requested means approval is pending. joined means the account became a member immediately.
             activity_log:
               type: object
               properties:

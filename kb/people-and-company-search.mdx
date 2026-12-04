@@ -59,7 +59,8 @@ A confirmed request spends one `networking_general` unit. The REST equivalent is
 `POST /api/linkedin-accounts/{sid}/request-join-group` with `{"group_ln_id":"12345"}`.
 
 A successful response includes `result.group_ln_id`, `result.activity_log.sid` and
-`result.status = requested`. Approval can still be pending. If the result is unknown,
+`result.status`. The status is `requested` when approval is pending or `joined` when
+the account becomes a member immediately. If the result is unknown,
 the API returns HTTP 503 with `error.context.reason = group_join_request_unconfirmed`
 and the activity log SID. Check the group in LinkedIn before sending the request again.
 
