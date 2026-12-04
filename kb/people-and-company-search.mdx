@@ -64,6 +64,15 @@ the account becomes a member immediately. If the result is unknown,
 the API returns HTTP 503 with `error.context.reason = group_join_request_unconfirmed`
 and the activity log SID. Check the group in LinkedIn before sending the request again.
 
+## Withdraw a pending group request
+
+Call `withdraw_linkedin_group_request` on `/mcp/linkedin/groups` with the account
+`sid` and `group_ln_id`. For REST, send `{"group_ln_id":"12345"}` to
+`POST /api/linkedin-accounts/{sid}/withdraw-group-request`.
+Success returns `result.status = withdrawn`, the group ID and the activity log.
+If you receive `group_withdraw_unconfirmed`, check the application in LinkedIn before retrying.
+For an account that already joined, use `leave_linkedin_group`.
+
 ## Leave a group
 
 Call `leave_linkedin_group` on `/mcp/linkedin/groups` with the account `sid` and the numeric `group_ln_id`

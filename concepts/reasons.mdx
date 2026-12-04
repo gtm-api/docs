@@ -10,7 +10,7 @@ sentence below, so an agent branches on the reason and a person reads the messag
 refers to are in `error.context` (a `retry_after` timestamp, a `resend_available_at`, a `max_bytes`).
 
 This page is generated from the same table the backends answer from (one catalog per service, checked in CI so no
-reason is thrown without a sentence). 331 reasons across 4 services.
+reason is thrown without a sentence). 332 reasons across 4 services.
 
 | Reason | What it means | Service |
 |---|---|---|
@@ -138,6 +138,7 @@ reason is thrown without a sentence). 331 reasons across 4 services.
 | `group_join_request_rejected` | LinkedIn declined the group membership request. | linkedin |
 | `group_join_request_unconfirmed` | LinkedIn did not confirm the membership request. Check the group in LinkedIn before trying again. | linkedin |
 | `group_leave_unconfirmed` | LinkedIn did not confirm that the account left the group. Check your membership in LinkedIn before trying again. | linkedin |
+| `group_withdraw_unconfirmed` | LinkedIn did not confirm withdrawal of the pending group request. Check your membership in LinkedIn before trying again. | linkedin |
 | `handover_in_flight` | A handover of this account is already in progress; wait for it to finish. | id |
 | `handover_in_progress` | Another handover of this account is still in progress; finish or cancel it first. | linkedin |
 | `handover_payload_mismatch` | The handover rows do not carry the role this step expects; the handover is out of order. | linkedin |
