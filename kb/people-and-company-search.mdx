@@ -50,6 +50,19 @@ Every method is a `POST` under `https://app.gtm-api.com/linkedin/v4/api/linkedin
 The same surface also searches posts, jobs, events, groups, courses, products and schools, and reads a post's commenters,
 reactors and resharers. Same rules, and their filter vocabularies are in the [API reference](/api-reference/overview).
 
+## Request to join a group
+
+Use `scrape_linkedin_search_groups` to find the group and copy its `group_ln_id`.
+Call `request_join_linkedin_group` on the LinkedIn network mount with the account `sid` and
+that group ID. Your credentials need the `can_act_linkedin_connections` permission.
+A confirmed request spends one `networking_general` unit. The REST equivalent is
+`POST /api/linkedin-accounts/{sid}/request-join-group` with `{"group_ln_id":"12345"}`.
+
+A successful response includes `result.group_ln_id`, `result.activity_log.sid` and
+`result.status = requested`. Approval can still be pending. If the result is unknown,
+the API returns HTTP 503 with `error.context.reason = group_join_request_unconfirmed`
+and the activity log SID. Check the group in LinkedIn before sending the request again.
+
 ## Two ways to address a search
 
 The five list searches take **either** a pasted `url` **or** a structured `filters` object. Same route, same parser,
