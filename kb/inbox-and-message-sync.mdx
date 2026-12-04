@@ -24,6 +24,29 @@ its own surface, every 360 minutes), which has to run before the **Sales Nav Con
 **Recruiter Conversations** row appears. A basic-messenger verb on an SN or Recruiter thread
 answers `422 messenger_type_mismatch`.
 
+### Send a message to a company page
+
+Use `start_linkedin_company_conversation` or `POST /api/linkedin-messages/start-company`
+for the first message. The page must have messaging enabled. Choose a topic the page
+offers, such as Support (`"3"`), or omit `topic_id` to use Other (`"7"`).
+
+```json
+{
+  "linkedin_account_sid": "ln_ac_example00001",
+  "company_ln_id": "12345",
+  "topic_id": "3",
+  "text": "Can you help me with my order?",
+  "client_reference": "order-123-opening"
+}
+```
+
+For the next message, call `send_linkedin_message` or `POST /api/linkedin-messages/send`
+with the same account, `linkedin_conversation_sid` from the response's `item`, and the
+new text. Give each new message its own `client_reference`. Reuse a message's reference
+if you retry that message. If a status check for that reference returns several
+pages in `error.context.places`, choose the matching `company_ln_id` and check its
+`activity_log_sid`.
+
 ### The Recruiter inbox
 
 The Recruiter inbox belongs to a seat, not to the profile. The premium check stamps the seat

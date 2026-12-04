@@ -11,7 +11,7 @@ info:
 
     GENERATED. This document is projected from the Zod MCP tool registry in `product/mcp/gtm.mcp` (one tool per public endpoint, 1:1). Do not edit it by hand; edit the tool definition and regenerate with `pnpm openapi:public`.
 
-    Surface: the public `/api` contract of `gtm.service.linkedin`, 201 operations. This is the only OpenAPI document the platform publishes. Internal (`/internal`) and health endpoints are deliberately absent: they are not part of any contract, they can change without notice, and the service source is their only description.
+    Surface: the public `/api` contract of `gtm.service.linkedin`, 202 operations. This is the only OpenAPI document the platform publishes. Internal (`/internal`) and health endpoints are deliberately absent: they are not part of any contract, they can change without notice, and the service source is their only description.
 
     Conventions:
     - Auth is a bearer JWT, optionally narrowed by the `Team-SID` header.
@@ -7020,7 +7020,7 @@ paths:
       operationId: send_linkedin_message
       summary: Send LinkedIn message
       description: |-
-        Send one outbound regular LinkedIn DM on the basic messenger (outward action). Reply to an existing thread via linkedin_conversation_sid, or open a new thread to a 1st-degree connection via ln_id / sn_id or by public_identifier (slug or linkedin.com/in/ URL). Quote a message of the thread via reply_to_linkedin_message_sid. Guards run first: send_messages daily cap, 8000-char body cap, block guard (422 target_blocked, no browser call), connection guard, attachment https:// reachability, basic-messenger surface guard. Fire-on-success: a row only on terminal success. Sends once per client_reference and place (the thread, else the person): a repeat is answered, never sent twice; on a 409 read error.context.send_outcome, never resend under a new key. When NOT: InMail to a non-connection → send_linkedin_inmail; voice note → send_linkedin_voice_message; Sales Navigator thread → send_linkedin_sales_nav_message; the connection note lives on linkedin-connection-requests. Bulk: loop client-side within the daily cap.
+        Send a LinkedIn DM. Reply to a member or company thread via linkedin_conversation_sid, or open a new thread to a 1st-degree connection via ln_id / sn_id or by public_identifier (slug or linkedin.com/in/ URL). Quote a message of the thread via reply_to_linkedin_message_sid. Guards run first: send_messages daily cap, 8000-char body cap, block guard (422 target_blocked, no browser call), connection guard, attachment https:// reachability, basic-messenger surface guard. Fire-on-success: a row only on terminal success. Sends once per client_reference and place (the thread, else the person): a repeat is answered, never sent twice; on a 409 read error.context.send_outcome, never resend under a new key. When NOT: InMail to a non-connection → send_linkedin_inmail; voice note → send_linkedin_voice_message; Sales Navigator thread → send_linkedin_sales_nav_message; the connection note lives on linkedin-connection-requests. Bulk: loop client-side within the daily cap.
 
         Contract:
         - MCP tool `send_linkedin_message`, registry package `mcp.linkedin/linkedin_messages`, mount `linkedin.messaging`.
@@ -7218,6 +7218,49 @@ paths:
         5XX:
           $ref: "#/components/responses/McpServerError"
       x-gtm-mcp-tool: send_linkedin_voice_message
+      x-gtm-mcp-mount: linkedin.messaging
+      x-gtm-entity: linkedin_messages
+      x-gtm-operation: action
+      x-gtm-envelope: action
+      x-gtm-availability: ga
+      x-gtm-surface: both
+      x-gtm-dangerous: true
+      x-gtm-mass-action: false
+      x-gtm-step-eligible: false
+      x-gtm-schedule-required: false
+      x-gtm-tool-class: complex
+      x-gtm-paced-bucket: send_messages
+  /api/linkedin-messages/start-company:
+    post:
+      operationId: start_linkedin_company_conversation
+      summary: Start a company conversation
+      description: |-
+        Send an opening text message to a LinkedIn company page from a member account. The page must accept messages and offer the chosen topic. Continue the conversation with send_linkedin_message using item.linkedin_conversation_sid from the response. Sends once per client_reference and company page: a repeat is answered, never sent twice; on a 409 read error.context.send_outcome, never resend under a new key.
+
+        Contract:
+        - MCP tool `start_linkedin_company_conversation`, registry package `mcp.linkedin/linkedin_messages`, mount `linkedin.messaging`.
+        - Operation `action`, response envelope `action`.
+        - Flags: dangerous: the MCP layer gates it behind a preview/commit token, and the effect cannot be undone through this API; paced: a call spends the `send_messages` smart-limit bucket of the account it runs on, and calls of one bucket are spaced per account. A short wait is slept by the server; a longer one answers 429 `rate_limited` with `context.retry_after`, and the same call succeeds from that moment. Parallel calls on one account queue behind each other.
+      tags:
+        - linkedin_messages
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartLinkedinCompanyConversationRequest"
+      responses:
+        "200":
+          description: "`action` success envelope."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StartLinkedinCompanyConversationResponse"
+        4XX:
+          $ref: "#/components/responses/McpClientError"
+        5XX:
+          $ref: "#/components/responses/McpServerError"
+      x-gtm-mcp-tool: start_linkedin_company_conversation
       x-gtm-mcp-mount: linkedin.messaging
       x-gtm-entity: linkedin_messages
       x-gtm-operation: action
@@ -9548,6 +9591,12 @@ components:
               items:
                 type: object
                 properties:
+                  company_ln_id:
+                    type: string
+                    description: Numeric company page ID when the participant is a page mailbox.
+                  participant_type:
+                    type: string
+                    description: LinkedIn participant kind for a display-only counterpart, such as custom or organization.
                   ln_member_id:
                     type: string
                     nullable: true
@@ -14058,6 +14107,12 @@ components:
               items:
                 type: object
                 properties:
+                  company_ln_id:
+                    type: string
+                    description: Numeric company page ID when the participant is a page mailbox.
+                  participant_type:
+                    type: string
+                    description: LinkedIn participant kind for a display-only counterpart, such as custom or organization.
                   ln_member_id:
                     type: string
                     nullable: true
@@ -35977,6 +36032,12 @@ components:
               items:
                 type: object
                 properties:
+                  company_ln_id:
+                    type: string
+                    description: Numeric company page ID when the participant is a page mailbox.
+                  participant_type:
+                    type: string
+                    description: LinkedIn participant kind for a display-only counterpart, such as custom or organization.
                   ln_member_id:
                     type: string
                     nullable: true
@@ -37730,6 +37791,12 @@ components:
                     items:
                       type: object
                       properties:
+                        company_ln_id:
+                          type: string
+                          description: Numeric company page ID when the participant is a page mailbox.
+                        participant_type:
+                          type: string
+                          description: LinkedIn participant kind for a display-only counterpart, such as custom or organization.
                         ln_member_id:
                           type: string
                           nullable: true
@@ -37978,6 +38045,12 @@ components:
                     items:
                       type: object
                       properties:
+                        company_ln_id:
+                          type: string
+                          description: Numeric company page ID when the participant is a page mailbox.
+                        participant_type:
+                          type: string
+                          description: LinkedIn participant kind for a display-only counterpart, such as custom or organization.
                         ln_member_id:
                           type: string
                           nullable: true
@@ -38226,6 +38299,12 @@ components:
                     items:
                       type: object
                       properties:
+                        company_ln_id:
+                          type: string
+                          description: Numeric company page ID when the participant is a page mailbox.
+                        participant_type:
+                          type: string
+                          description: LinkedIn participant kind for a display-only counterpart, such as custom or organization.
                         ln_member_id:
                           type: string
                           nullable: true
@@ -41225,6 +41304,12 @@ components:
               items:
                 type: object
                 properties:
+                  company_ln_id:
+                    type: string
+                    description: Numeric company page ID when the participant is a page mailbox.
+                  participant_type:
+                    type: string
+                    description: LinkedIn participant kind for a display-only counterpart, such as custom or organization.
                   ln_member_id:
                     type: string
                     nullable: true
@@ -41422,6 +41507,12 @@ components:
               items:
                 type: object
                 properties:
+                  company_ln_id:
+                    type: string
+                    description: Numeric company page ID when the participant is a page mailbox.
+                  participant_type:
+                    type: string
+                    description: LinkedIn participant kind for a display-only counterpart, such as custom or organization.
                   ln_member_id:
                     type: string
                     nullable: true
@@ -41748,6 +41839,12 @@ components:
               items:
                 type: object
                 properties:
+                  company_ln_id:
+                    type: string
+                    description: Numeric company page ID when the participant is a page mailbox.
+                  participant_type:
+                    type: string
+                    description: LinkedIn participant kind for a display-only counterpart, such as custom or organization.
                   ln_member_id:
                     type: string
                     nullable: true
@@ -43052,6 +43149,12 @@ components:
               items:
                 type: object
                 properties:
+                  company_ln_id:
+                    type: string
+                    description: Numeric company page ID when the participant is a page mailbox.
+                  participant_type:
+                    type: string
+                    description: LinkedIn participant kind for a display-only counterpart, such as custom or organization.
                   ln_member_id:
                     type: string
                     nullable: true
@@ -43282,6 +43385,12 @@ components:
               items:
                 type: object
                 properties:
+                  company_ln_id:
+                    type: string
+                    description: Numeric company page ID when the participant is a page mailbox.
+                  participant_type:
+                    type: string
+                    description: LinkedIn participant kind for a display-only counterpart, such as custom or organization.
                   ln_member_id:
                     type: string
                     nullable: true
@@ -63088,6 +63197,12 @@ components:
                     items:
                       type: object
                       properties:
+                        company_ln_id:
+                          type: string
+                          description: Numeric company page ID when the participant is a page mailbox.
+                        participant_type:
+                          type: string
+                          description: LinkedIn participant kind for a display-only counterpart, such as custom or organization.
                         ln_member_id:
                           type: string
                           nullable: true
@@ -69356,6 +69471,321 @@ components:
         - item
         - result
         - meta
+    StartLinkedinCompanyConversationRequest:
+      type: object
+      description: Request body of `start_linkedin_company_conversation`.
+      properties:
+        linkedin_account_sid:
+          type: string
+          minLength: 18
+          maxLength: 18
+          pattern: ^ln_ac_
+          description: LinkedIn account sid (ln_ac_…).
+        company_ln_id:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: Company page ID, company URN, or a company URL or slug whose ID is known.
+        topic_id:
+          type: string
+          pattern: ^[0-9]+$
+          description: Topic offered by the page. Omit for Other (7). Examples include Service request (1), Request a demo (2), Support (3), and Careers (6).
+        text:
+          type: string
+          minLength: 1
+          maxLength: 8000
+          description: Opening message text.
+        client_reference:
+          type: string
+          nullable: true
+          maxLength: 255
+          description: "Your key for this ONE message (max 255, byte for byte): one key per message, the same key on every repeat of it. The key and its place (the company page) are one message whatever it says, and a repeat never goes out twice: it answers 200 with the row the first send stored (result.idempotent_replay, result.content_differs when this request says something else) or 409 naming error.context.send_outcome (in_flight, unknown with retry_after and send_decisive_at, or sent; not_sent with blocking_activity_log_sid when another message holds the place). The same key at another place is another message. Without a key the same words to the same place count as a repeat for an hour after they went out. Stored on the row and searchable; check_linkedin_message_sent asks by it."
+        confirmed_not_sent:
+          type: string
+          nullable: true
+          minLength: 18
+          maxLength: 18
+          pattern: ^ln_al_
+          description: "A person's word that an earlier attempt of THIS message is not on LinkedIn: its activity_log_sid (ln_al_...), from the 409 or check_linkedin_message_sent, given only after someone looked at the conversation. Taken once the attempt can no longer land (before that: 409 send_outcome_unknown, waiting_for may_still_land, retry_after and send_decisive_at that moment): it settles that attempt not_sent and this request goes out. Moot when the attempt is no longer in doubt; another message's sid is 422 not_this_message."
+        confirmed_sent:
+          type: string
+          nullable: true
+          minLength: 18
+          maxLength: 18
+          pattern: ^ln_al_
+          description: "A person's word that an earlier attempt of THIS message IS on LinkedIn: its activity_log_sid, as for confirmed_not_sent (never both). Taken at once; it settles the attempt sent and sends nothing: the answer is 409 concurrent_send_in_flight with send_outcome sent, or 200 with the row once it is stored. Another message's sid is 422 not_this_message; an attempt already proved not sent is 409 confirmed_sent_contradicts."
+      required:
+        - linkedin_account_sid
+        - company_ln_id
+        - text
+    StartLinkedinCompanyConversationResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        operation:
+          type: string
+          enum:
+            - action
+        action:
+          type: string
+          description: kebab-case verb; matches the route segment.
+        item:
+          type: object
+          nullable: true
+          properties:
+            sid:
+              type: string
+            team_sid:
+              type: string
+            linkedin_account_sid:
+              type: string
+            linkedin_conversation_sid:
+              type: string
+            messenger_type:
+              type: string
+              enum:
+                - linkedin
+                - sales_navigator
+                - recruiter
+              description: "Messenger surface: the basic LinkedIn messenger, Sales Navigator, or the LinkedIn Recruiter inbox."
+            linkedin_type:
+              type: string
+              enum:
+                - message
+                - inmail
+                - connection_note
+                - system
+              description: "Channel sub-kind: regular DM / premium InMail / system-seeded connection note / a notice LinkedIn posted into the thread on someone's action (system: a rename, a member added or removed, a member leaving; the body is LinkedIn's own sentence, the sender the acting member; not a message: it takes no reaction and no recall, draw it as history)."
+            type:
+              type: string
+              enum:
+                - inbox
+                - outbox
+              description: "Direction relative to our account: received / sent."
+            automation:
+              type: string
+              enum:
+                - auto
+                - manual
+                - synced
+              description: "Writer provenance: a sequence runner (auto), a person through a send tool (manual), or the messages sync (synced). An invitation note is a synced row labelled linkedin_type=connection_note; the 'connect' value left on 2026-09-20 with the seeders that were its only writer and never shipped."
+            ln_member_id:
+              type: string
+              nullable: true
+              description: The counterpart's member id, decoded from whichever LinkedIn id the thread carries. Null only on a thread with an organization (a Message Ads page names nobody).
+            ln_id:
+              type: string
+              nullable: true
+            sn_id:
+              type: string
+              nullable: true
+            recruiter_id:
+              type: string
+              nullable: true
+              description: The counterpart's LinkedIn Recruiter (talent) profile id, denormalized from the parent recruiter thread. Null off the recruiter surface.
+            nickname:
+              type: string
+              nullable: true
+            sender_ln_id:
+              type: string
+              nullable: true
+              description: "Who wrote THIS message, as a LinkedIn profile URN (max 128; 2026-09-24): how a group thread's members are told apart. Null on an organization sender and on rows synced before it was stored."
+            sender_ln_member_id:
+              type: string
+              nullable: true
+              description: The same sender as a member id (max 64). On a 1:1 inbound message it equals ln_member_id; on an outbound one it is the account's own member id.
+            subject:
+              type: string
+              nullable: true
+            text:
+              type: string
+            client_reference:
+              type: string
+              nullable: true
+            attachments:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  urn:
+                    type: string
+                    description: digitalmediaAsset URN; the attachment_urn the download tools take.
+                  name:
+                    type: string
+                  content_type:
+                    type: string
+                  content_url:
+                    type: string
+                  file_byte_size:
+                    type: number
+                  file_name:
+                    type: string
+                    description: "Rows our send verbs wrote: the file name as sent."
+                  file_type:
+                    type: string
+                    description: "Rows our send verbs wrote: the MIME type as sent."
+            reactions:
+              type: array
+              nullable: true
+              items:
+                type: object
+                properties:
+                  emoji:
+                    type: string
+                  count:
+                    type: number
+                  is_viewer_reacted:
+                    type: boolean
+                  first_reacted_at:
+                    type: string
+                    nullable: true
+                required:
+                  - emoji
+                  - count
+                  - is_viewer_reacted
+                  - first_reacted_at
+            is_deleted:
+              type: boolean
+            reply_to:
+              type: object
+              nullable: true
+              properties:
+                linkedin_message_sid:
+                  type: string
+                  nullable: true
+                  description: Our row of the quoted message, when this account holds it; null until it is stored.
+                message_hash:
+                  type: string
+                  description: The quoted message's LinkedIn id, the one part of the quote LinkedIn vouches for.
+                sender_ln_id:
+                  type: string
+                  nullable: true
+                sender_ln_member_id:
+                  type: string
+                  nullable: true
+                text:
+                  type: string
+                  description: The quoted words as the replying client wrote them; LinkedIn does not check them against the message.
+                sent_at:
+                  type: string
+                  nullable: true
+              required:
+                - linkedin_message_sid
+                - message_hash
+                - sender_ln_id
+                - sender_ln_member_id
+                - text
+                - sent_at
+            message_hash:
+              type: string
+            sent_at:
+              type: string
+            custom_content:
+              type: object
+              nullable: true
+              additionalProperties: {}
+            created_at:
+              type: string
+            updated_at:
+              type: string
+            deleted_at:
+              type: string
+              nullable: true
+          required:
+            - sid
+            - team_sid
+            - linkedin_account_sid
+            - linkedin_conversation_sid
+            - messenger_type
+            - linkedin_type
+            - type
+            - automation
+            - ln_member_id
+            - ln_id
+            - sn_id
+            - recruiter_id
+            - nickname
+            - sender_ln_id
+            - sender_ln_member_id
+            - subject
+            - text
+            - client_reference
+            - attachments
+            - reactions
+            - is_deleted
+            - reply_to
+            - message_hash
+            - sent_at
+            - custom_content
+            - created_at
+            - updated_at
+            - deleted_at
+        result:
+          type: object
+          additionalProperties: {}
+        meta:
+          type: object
+          properties:
+            trace_id:
+              type: string
+              description: UUID v7; same 128-bit value as the X-Trace-Id header.
+            span_id:
+              type: string
+              pattern: ^[0-9a-f]{16}$
+              description: 16 hex chars, root span of this request.
+            timestamp:
+              type: string
+              description: ISO 8601 UTC (Y-m-dTH:i:sZ), response time.
+            duration_ms:
+              type: integer
+              minimum: 0
+              description: Server-side wall clock.
+            team_sid:
+              type: string
+              nullable: true
+              description: The team this call ran in (the token team, or the team_sid override). Null when unauthenticated; absent from pre-2026-08-20 backends.
+            actor_type:
+              type: string
+              nullable: true
+              description: user | agent | api_key | system. Null when unauthenticated; absent from pre-2026-08-20 backends.
+          required:
+            - trace_id
+            - span_id
+            - timestamp
+            - duration_ms
+        pacing:
+          type: object
+          properties:
+            linkedin_account_sid:
+              type: string
+              description: The account whose bucket the call spent.
+            limit_type:
+              type: string
+              description: The smart-limit bucket the call spent, e.g. send_messages.
+            next_call_after:
+              type: string
+              description: "ISO 8601, the same form as retry_after: the moment this same call goes through again without waiting. The next pacing slot while the day has budget left, the daily reset when it has none, the end of a LinkedIn lock while one stands."
+            remaining_today:
+              type: integer
+              minimum: 0
+              description: daily_limit minus done_today_count of that bucket, after this call.
+          required:
+            - linkedin_account_sid
+            - limit_type
+            - next_call_after
+            - remaining_today
+      required:
+        - success
+        - operation
+        - action
+        - item
+        - result
+        - meta
     StartLinkedinGroupConversationRequest:
       type: object
       description: Request body of `start_linkedin_group_conversation`.
@@ -70671,6 +71101,12 @@ components:
               items:
                 type: object
                 properties:
+                  company_ln_id:
+                    type: string
+                    description: Numeric company page ID when the participant is a page mailbox.
+                  participant_type:
+                    type: string
+                    description: LinkedIn participant kind for a display-only counterpart, such as custom or organization.
                   ln_member_id:
                     type: string
                     nullable: true
@@ -70881,6 +71317,12 @@ components:
               items:
                 type: object
                 properties:
+                  company_ln_id:
+                    type: string
+                    description: Numeric company page ID when the participant is a page mailbox.
+                  participant_type:
+                    type: string
+                    description: LinkedIn participant kind for a display-only counterpart, such as custom or organization.
                   ln_member_id:
                     type: string
                     nullable: true
@@ -71091,6 +71533,12 @@ components:
               items:
                 type: object
                 properties:
+                  company_ln_id:
+                    type: string
+                    description: Numeric company page ID when the participant is a page mailbox.
+                  participant_type:
+                    type: string
+                    description: LinkedIn participant kind for a display-only counterpart, such as custom or organization.
                   ln_member_id:
                     type: string
                     nullable: true
