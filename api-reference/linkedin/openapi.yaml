@@ -49081,10 +49081,6 @@ components:
                     type: boolean
                     nullable: true
                     description: The member holds a LinkedIn Premium subscription.
-                  open_profile:
-                    type: boolean
-                    nullable: true
-                    description: "An Open Profile: the member takes InMail from anyone, with no credit spent."
                   pending_invitation:
                     type: boolean
                     nullable: true
@@ -49123,7 +49119,6 @@ components:
                   - months_at_company
                   - seniority
                   - premium
-                  - open_profile
                   - pending_invitation
                   - spotlights
                   - sales_navigator_url
@@ -54430,10 +54425,6 @@ components:
                     type: boolean
                     nullable: true
                     description: The member holds a LinkedIn Premium subscription.
-                  open_profile:
-                    type: boolean
-                    nullable: true
-                    description: "An Open Profile: the member takes InMail from anyone, with no credit spent."
                   pending_invitation:
                     type: boolean
                     nullable: true
@@ -54472,7 +54463,6 @@ components:
                   - months_at_company
                   - seniority
                   - premium
-                  - open_profile
                   - pending_invitation
                   - spotlights
                   - sales_navigator_url

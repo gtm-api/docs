@@ -3,6 +3,13 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-12-07" description="Sales Navigator people search removes the open_profile field">
+  `search-sales-nav-people` and `company-decision-makers` omit `open_profile` from result rows.
+  Earlier versions populated this field from LinkedIn's `openLink`, which does not establish Open Profile status.
+  Clients that require the key should remove it from their search row schema. To check a specific member,
+  call `enrich_linkedin_person_full_profile` and read `result.profile.has_open_profile`. A null value means unknown.
+</Update>
+
 <Update label="2026-12-02" description="LinkedIn: the Sales Navigator people search takes the link of a lead list">
   **A lead list link runs as a search.** `scrape_linkedin_search_sales_nav_people` (`search-sales-nav-people`) takes in
   `url` the link of a Sales Navigator lead list, `https://www.linkedin.com/sales/lists/people/<id>`, next to a
@@ -1195,7 +1202,7 @@ description: "What's new in the GTM API platform and this documentation."
   **A Sales Navigator people search answers the lead, not just a name.** Every row of
   `POST /api/linkedin-scraping/search-sales-nav-people` (and of `company-decision-makers`) now carries the
   current position and company with its numeric `company_ln_id`, the industry, the region, the degree, the
-  seniority, the tenure in months, the About text, the premium and Open Profile flags, Sales Navigator's
+  seniority, the tenure in months, the About text, the `premium` and `open_profile` fields, Sales Navigator's
   badges, the lead page and a profile link, all read from the search page's own answer at no extra cost.
   `paging.total` is LinkedIn's count of the search and `has_more` turns false on the last page. Rows used
   to carry the name, the `sn_id` and the picture only. The full shape is on
