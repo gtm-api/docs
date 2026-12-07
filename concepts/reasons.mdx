@@ -10,7 +10,7 @@ sentence below, so an agent branches on the reason and a person reads the messag
 refers to are in `error.context` (a `retry_after` timestamp, a `resend_available_at`, a `max_bytes`).
 
 This page is generated from the same table the backends answer from (one catalog per service, checked in CI so no
-reason is thrown without a sentence). 332 reasons across 4 services.
+reason is thrown without a sentence). 333 reasons across 4 services.
 
 | Reason | What it means | Service |
 |---|---|---|
@@ -193,6 +193,7 @@ reason is thrown without a sentence). 332 reasons across 4 services.
 | `mass_action_incompatible` | The mass action targets an entity this auto-scrape's results cannot feed; pick a run whose target_entity matches the result kind. | linkedin |
 | `mass_action_registry_unavailable` | The mass-action service did not answer; retry in a minute. | linkedin |
 | `message_already_recalled` | This message is already recalled; a second recall would spend a call to be told nothing. | linkedin |
+| `message_not_editable` | Choose an existing outgoing message in the basic LinkedIn messenger. | linkedin |
 | `message_not_outbound` | Only a message this mailbox sent can be checked for having gone out; this one was received. | email |
 | `message_not_reactable` | This message no longer exists on our side (a reset removed it), so it cannot be reacted to. | linkedin |
 | `message_not_recallable` | This message no longer exists on our side (a reset removed it), so it cannot be recalled. | linkedin |
