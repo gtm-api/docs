@@ -11,7 +11,7 @@ info:
 
     GENERATED. This document is projected from the Zod MCP tool registry in `product/mcp/gtm.mcp` (one tool per public endpoint, 1:1). Do not edit it by hand; edit the tool definition and regenerate with `pnpm openapi:public`.
 
-    Surface: the public `/api` contract of `gtm.service.linkedin`, 206 operations. This is the only OpenAPI document the platform publishes. Internal (`/internal`) and health endpoints are deliberately absent: they are not part of any contract, they can change without notice, and the service source is their only description.
+    Surface: the public `/api` contract of `gtm.service.linkedin`, 207 operations. This is the only OpenAPI document the platform publishes. Internal (`/internal`) and health endpoints are deliberately absent: they are not part of any contract, they can change without notice, and the service source is their only description.
 
     Conventions:
     - Auth is a bearer JWT, optionally narrowed by the `Team-SID` header.
@@ -1921,6 +1921,60 @@ paths:
       x-gtm-schedule-required: false
       x-gtm-tool-class: typical
       x-gtm-paced-bucket: endorse_skills
+  /api/linkedin-accounts/{sid}/get-group-members:
+    post:
+      operationId: get_linkedin_group_members
+      summary: Get LinkedIn group members
+      description: |-
+        Read one page of owners, managers and members visible to the selected account. Requires can_act_linkedin_searches. Pass the numeric group_ln_id from group search. Continue with result.members.paging.next_page_cursor until it is absent.
+
+        Contract:
+        - MCP tool `get_linkedin_group_members`, registry package `mcp.linkedin/linkedin_accounts`, mount `linkedin.groups`.
+        - Operation `action`, response envelope `action`.
+        - Flags: read only; paced: a call spends the `scraping` smart-limit bucket of the account it runs on, and calls of one bucket are spaced per account. A short wait is slept by the server; a longer one answers 429 `rate_limited` with `context.retry_after`, and the same call succeeds from that moment. Parallel calls on one account queue behind each other.
+      tags:
+        - linkedin_accounts
+      parameters:
+        - name: sid
+          in: path
+          required: true
+          description: LinkedIn account sid (ln_ac_…).
+          schema:
+            type: string
+            minLength: 18
+            maxLength: 18
+            pattern: ^ln_ac_
+            description: LinkedIn account sid (ln_ac_…).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GetLinkedinGroupMembersRequest"
+      responses:
+        "200":
+          description: "`action` success envelope."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetLinkedinGroupMembersResponse"
+        4XX:
+          $ref: "#/components/responses/McpClientError"
+        5XX:
+          $ref: "#/components/responses/McpServerError"
+      x-gtm-mcp-tool: get_linkedin_group_members
+      x-gtm-mcp-mount: linkedin.groups
+      x-gtm-entity: linkedin_accounts
+      x-gtm-operation: action
+      x-gtm-envelope: action
+      x-gtm-availability: ga
+      x-gtm-surface: both
+      x-gtm-dangerous: false
+      x-gtm-mass-action: false
+      x-gtm-step-eligible: false
+      x-gtm-schedule-required: false
+      x-gtm-tool-class: typical
+      x-gtm-paced-bucket: scraping
   /api/linkedin-accounts/{sid}/get-my-analytics:
     post:
       operationId: get_linkedin_account_my_analytics
@@ -37045,6 +37099,197 @@ components:
         - success
         - operation
         - metrics
+        - meta
+    GetLinkedinGroupMembersRequest:
+      type: object
+      description: Request body of `get_linkedin_group_members`.
+      properties:
+        group_ln_id:
+          type: string
+          maxLength: 64
+          pattern: ^[0-9]+$
+          description: Numeric group ID as a string, as returned by the groups search.
+        page_size:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 100
+        cursor:
+          type: string
+          nullable: true
+          pattern: ^[0-9]{1,15}$
+      required:
+        - group_ln_id
+    GetLinkedinGroupMembersResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        operation:
+          type: string
+          enum:
+            - action
+        action:
+          type: string
+          description: kebab-case verb; matches the route segment.
+        item: {}
+        result:
+          type: object
+          properties:
+            status:
+              type: string
+            members:
+              type: object
+              nullable: true
+              properties:
+                elements:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      membership_urn:
+                        type: string
+                      profile_id:
+                        type: string
+                      first_name:
+                        type: string
+                        nullable: true
+                      last_name:
+                        type: string
+                        nullable: true
+                      headline:
+                        type: string
+                        nullable: true
+                      public_identifier:
+                        type: string
+                        nullable: true
+                      picture_url:
+                        type: string
+                        nullable: true
+                      status:
+                        type: string
+                        description: "LinkedIn group role: OWNER, MANAGER or MEMBER."
+                      joined_at:
+                        type: integer
+                        nullable: true
+                        description: Membership start in Unix milliseconds.
+                      primary_action:
+                        type: string
+                        nullable: true
+                      badges:
+                        type: array
+                        items:
+                          type: string
+                      member_distance:
+                        type: string
+                        nullable: true
+                        description: "Relationship to the viewer: self, 1st, 2nd, 3rd or out_of_network."
+                      compose_option_type:
+                        type: string
+                        nullable: true
+                      paid_inmail:
+                        type: boolean
+                        nullable: true
+                    required:
+                      - membership_urn
+                      - profile_id
+                      - first_name
+                      - last_name
+                      - headline
+                      - public_identifier
+                      - picture_url
+                      - status
+                      - joined_at
+                      - primary_action
+                      - badges
+                      - member_distance
+                      - compose_option_type
+                      - paid_inmail
+                paging:
+                  type: object
+                  properties:
+                    total:
+                      type: integer
+                    page_size:
+                      type: integer
+                    page_cursor:
+                      type: string
+                    next_page_cursor:
+                      type: string
+                    unavailable_offsets:
+                      type: array
+                      items:
+                        type: integer
+                        minimum: 0
+                      description: Absolute positions of members whose profiles LinkedIn could not return. These positions count toward the page size.
+                  required:
+                    - page_size
+                    - page_cursor
+              required:
+                - elements
+                - paging
+          required:
+            - status
+            - members
+        meta:
+          type: object
+          properties:
+            trace_id:
+              type: string
+              description: UUID v7; same 128-bit value as the X-Trace-Id header.
+            span_id:
+              type: string
+              pattern: ^[0-9a-f]{16}$
+              description: 16 hex chars, root span of this request.
+            timestamp:
+              type: string
+              description: ISO 8601 UTC (Y-m-dTH:i:sZ), response time.
+            duration_ms:
+              type: integer
+              minimum: 0
+              description: Server-side wall clock.
+            team_sid:
+              type: string
+              nullable: true
+              description: The team this call ran in (the token team, or the team_sid override). Null when unauthenticated; absent from pre-2026-08-20 backends.
+            actor_type:
+              type: string
+              nullable: true
+              description: user | agent | api_key | system. Null when unauthenticated; absent from pre-2026-08-20 backends.
+          required:
+            - trace_id
+            - span_id
+            - timestamp
+            - duration_ms
+        pacing:
+          type: object
+          properties:
+            linkedin_account_sid:
+              type: string
+              description: The account whose bucket the call spent.
+            limit_type:
+              type: string
+              description: The smart-limit bucket the call spent, e.g. send_messages.
+            next_call_after:
+              type: string
+              description: "ISO 8601, the same form as retry_after: the moment this same call goes through again without waiting. The next pacing slot while the day has budget left, the daily reset when it has none, the end of a LinkedIn lock while one stands."
+            remaining_today:
+              type: integer
+              minimum: 0
+              description: daily_limit minus done_today_count of that bucket, after this call.
+          required:
+            - linkedin_account_sid
+            - limit_type
+            - next_call_after
+            - remaining_today
+      required:
+        - success
+        - operation
+        - action
+        - item
+        - result
         - meta
     GetLinkedinMessagesMetricsRequest:
       type: object

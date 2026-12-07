@@ -50,6 +50,22 @@ Every method is a `POST` under `https://app.gtm-api.com/linkedin/v4/api/linkedin
 The same surface also searches posts, jobs, events, groups, courses, products and schools, and reads a post's commenters,
 reactors and resharers. Same rules, and their filter vocabularies are in the [API reference](/api-reference/overview).
 
+## Read group members
+
+Call `get_linkedin_group_members` on `/mcp/linkedin/groups` with the account `sid` and
+the `group_ln_id` from group search. For REST, send `{"group_ln_id":"12345","page_size":10}`
+to `POST /api/linkedin-accounts/{sid}/get-group-members`. The read requires
+`can_act_linkedin_searches` and spends one `scraping` unit per successful page.
+
+On `result.status = success`, `result.members.elements` contains the owners, managers
+and members that LinkedIn shows this account. Each row includes the member's profile ID,
+role (`OWNER`, `MANAGER` or `MEMBER`) and join time in Unix milliseconds when available.
+`member_distance` is `self`, `1st`, `2nd`, `3rd` or `out_of_network` when LinkedIn supplies the relationship. Pass
+`result.members.paging.next_page_cursor` as `cursor` on the next call for the same group.
+Stop when the cursor is absent. The default page size is 10, with a maximum of 100.
+LinkedIn sometimes returns a page with unavailable profiles. Their absolute positions appear in
+`result.members.paging.unavailable_offsets`. Continue with the returned cursor even if the page contains fewer members than requested or is empty.
+
 ## Request to join a group
 
 Use `scrape_linkedin_search_groups` to find the group and copy its `group_ln_id`.
