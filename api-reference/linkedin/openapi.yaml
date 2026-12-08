@@ -37109,6 +37109,10 @@ components:
           maxLength: 64
           pattern: ^[0-9]+$
           description: Numeric group ID as a string, as returned by the groups search.
+        query:
+          type: string
+          nullable: true
+          description: Search members by name. Keep the same query when following a cursor.
         page_size:
           type: integer
           nullable: true
