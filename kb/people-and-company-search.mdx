@@ -69,6 +69,15 @@ Stop when the cursor is absent. The default page size is 10, with a maximum of 1
 LinkedIn sometimes returns a page with unavailable profiles. Their absolute positions appear in
 `result.members.paging.unavailable_offsets`. Continue with the returned cursor even if the page contains fewer members than requested or is empty.
 
+## Find your connections in a group
+
+Call `get_my_linkedin_group_connections` on `/mcp/linkedin/groups` with the account `sid` and the numeric `group_ln_id`.
+For REST, send `{"group_ln_id":"43875","page_size":10}` to `POST /api/linkedin-accounts/{sid}/get-my-group-connections`.
+LinkedIn returns the selected account's first-degree connections who are members, managers or owners of the group.
+An empty `result.members.elements` is valid for a group with no connections.
+Pass `result.members.paging.next_page_cursor` as `cursor` on the next call for the same account and group.
+Stop when the cursor is absent. The page size, permission and scraping budget are the same as for reading group members.
+
 ## Request to join a group
 
 Use `scrape_linkedin_search_groups` to find the group and copy its `group_ln_id`.
