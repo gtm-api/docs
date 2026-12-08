@@ -10,7 +10,7 @@ sentence below, so an agent branches on the reason and a person reads the messag
 refers to are in `error.context` (a `retry_after` timestamp, a `resend_available_at`, a `max_bytes`).
 
 This page is generated from the same table the backends answer from (one catalog per service, checked in CI so no
-reason is thrown without a sentence). 333 reasons across 4 services.
+reason is thrown without a sentence). 335 reasons across 4 services.
 
 | Reason | What it means | Service |
 |---|---|---|
@@ -135,6 +135,8 @@ reason is thrown without a sentence). 333 reasons across 4 services.
 | `facet_value_not_found` | LinkedIn's typeahead offers nothing for this text, and this filter takes ids only; check the spelling, or pass an id from the lookup tool. | linkedin |
 | `filters_must_be_a_non_empty_object` | source_input.filters must be an object with at least one search filter. | linkedin |
 | `grant_connect_needs_oauth_provider` | A grant application connects google or microsoft mailboxes only. | email |
+| `group_invite_rejected` | LinkedIn refused at least one group invitation. Check which invitations landed before inviting those connections again. | linkedin |
+| `group_invite_unconfirmed` | LinkedIn did not confirm the group invitations. Check the invitations in LinkedIn before trying again. | linkedin |
 | `group_join_request_rejected` | LinkedIn declined the group membership request. | linkedin |
 | `group_join_request_unconfirmed` | LinkedIn did not confirm the membership request. Check the group in LinkedIn before trying again. | linkedin |
 | `group_leave_unconfirmed` | LinkedIn did not confirm that the account left the group. Check your membership in LinkedIn before trying again. | linkedin |

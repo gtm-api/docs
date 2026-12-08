@@ -3,6 +3,11 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-12-08" description="Invite connections to a LinkedIn group">
+  Use `invite_linkedin_members_to_group` on `/mcp/linkedin/groups` to invite up to 25 first-degree connections in one call.
+  The response includes the group ID, member IDs and activity log. See [Invite connections to a group](/kb/people-and-company-search#invite-connections-to-a-group).
+</Update>
+
 <Update label="2026-12-07" description="Sales Navigator people search removes the open_profile field">
   `search-sales-nav-people` and `company-decision-makers` omit `open_profile` from result rows.
   Earlier versions populated this field from LinkedIn's `openLink`, which does not establish Open Profile status.

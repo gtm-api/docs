@@ -78,6 +78,22 @@ An empty `result.members.elements` is valid for a group with no connections.
 Pass `result.members.paging.next_page_cursor` as `cursor` on the next call for the same account and group.
 Stop when the cursor is absent. The page size, permission and scraping budget are the same as for reading group members.
 
+## Invite connections to a group
+
+Call `invite_linkedin_members_to_group` on `/mcp/linkedin/groups` with the acting account's `sid`,
+the numeric `group_ln_id` and 1 to 25 first-degree connections in `targets`. Your key needs
+`can_act_linkedin_connections`. For REST, send the same body to `POST /api/linkedin-accounts/{sid}/invite-to-group`
+with the account SID in the path.
+
+```json
+{"group_ln_id":"43875","targets":[{"nickname":"example-member"},{"ln_member_id":"12345678"}]}
+```
+
+The API resolves member identifiers, sends each member once and spends one `networking_general` unit for the batch.
+`result.success` confirms the invitations. Recipients can still choose whether to join.
+`result.profile_ids` lists the member IDs sent. If the API returns `409 group_invite_rejected` or
+`503 group_invite_unconfirmed`, check the invitations in LinkedIn before repeating the call. Some may already have landed.
+
 ## Request to join a group
 
 Use `scrape_linkedin_search_groups` to find the group and copy its `group_ln_id`.
