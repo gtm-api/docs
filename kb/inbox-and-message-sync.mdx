@@ -24,6 +24,37 @@ its own surface, every 360 minutes), which has to run before the **Sales Nav Con
 **Recruiter Conversations** row appears. A basic-messenger verb on an SN or Recruiter thread
 answers `422 messenger_type_mismatch`.
 
+### Message a member of a shared group
+
+To start a private conversation, use `start_linkedin_group_member_conversation` on
+`/mcp/linkedin/groups` or `POST /api/linkedin-messages/start-group-member`.
+Use the same account and group as in [Read group members](/kb/people-and-company-search#read-group-members).
+Copy the member's `profile_id` into `ln_id`. You can also identify the member by
+`public_identifier`, `ln_member_id`, `sn_id` or `recruiter_id`.
+
+```json
+{
+  "linkedin_account_sid": "ln_ac_example00001",
+  "group_ln_id": "12345",
+  "public_identifier": "example-member",
+  "text": "Could you share the slides you mentioned in the group?",
+  "client_reference": "slides-request-1"
+}
+```
+
+LinkedIn decides whether the member can receive your request, including when you are
+outside each other's first-degree network. The opening message takes plain text
+(1 to 8000 characters) and uses the account's `send_messages` budget.
+
+If the outcome is uncertain, call `check_linkedin_message_sent` with the account and
+the same `client_reference`. An empty primary inbox leaves the outcome `unknown`.
+Check the request in LinkedIn before using `confirmed_sent` or `confirmed_not_sent`
+with the returned `activity_log_sid`. Keep the same key when retrying.
+
+For a follow-up, use `send_linkedin_message` on
+`/mcp/linkedin/messaging` or `POST /api/linkedin-messages/send` with
+`item.linkedin_conversation_sid` from the opening response and a new `client_reference`.
+
 ### Send a message to a company page
 
 Use `start_linkedin_company_conversation` or `POST /api/linkedin-messages/start-company`

@@ -69,6 +69,9 @@ Stop when the cursor is absent. The default page size is 10, with a maximum of 1
 LinkedIn sometimes returns a page with unavailable profiles. Their absolute positions appear in
 `result.members.paging.unavailable_offsets`. Continue with the returned cursor even if the page contains fewer members than requested or is empty.
 
+To [message one member privately](/kb/inbox-and-message-sync#message-a-member-of-a-shared-group),
+pass their `profile_id` as `ln_id` to `start_linkedin_group_member_conversation` with the same `group_ln_id`.
+
 ## Find your connections in a group
 
 Call `get_my_linkedin_group_connections` on `/mcp/linkedin/groups` with the account `sid` and the numeric `group_ln_id`.

@@ -3,6 +3,12 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-12-10" description="Message a member of a shared LinkedIn group">
+  Use `start_linkedin_group_member_conversation` on `/mcp/linkedin/groups` to send a private opening message.
+  Continue with `send_linkedin_message` using the returned conversation sid.
+  See [Message a member of a shared group](/kb/inbox-and-message-sync#message-a-member-of-a-shared-group).
+</Update>
+
 <Update label="2026-12-08" description="Invite connections to a LinkedIn group">
   Use `invite_linkedin_members_to_group` on `/mcp/linkedin/groups` to invite up to 25 first-degree connections in one call.
   The response includes the group ID, member IDs and activity log. See [Invite connections to a group](/kb/people-and-company-search#invite-connections-to-a-group).
