@@ -3,6 +3,12 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-12-10" description="Find LinkedIn conversations with one person">
+  Use `get_linkedin_conversations_with_person` on `/mcp/linkedin/conversations` to look up matching
+  threads directly on LinkedIn and get their conversation sids in one call.
+  See [Find conversations with one person](/kb/inbox-and-message-sync#find-conversations-with-one-person).
+</Update>
+
 <Update label="2026-12-10" description="Message a member of a shared LinkedIn group">
   Use `start_linkedin_group_member_conversation` on `/mcp/linkedin/groups` to send a private opening message.
   Continue with `send_linkedin_message` using the returned conversation sid.

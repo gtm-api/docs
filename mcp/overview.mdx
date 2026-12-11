@@ -4,7 +4,7 @@ sidebarTitle: "Overview"
 description: "The same platform, exposed as Model Context Protocol tools an AI agent can call."
 ---
 
-The managed MCP server at `https://mcp.gtm-api.com/mcp` exposes 250+ typed tools across 24 toolsets. Claude, Cursor, ChatGPT or a custom agent runtime can search, connect, message and enrich on a LinkedIn account you own.
+The managed MCP server at `https://mcp.gtm-api.com/mcp` exposes 350+ typed tools across 26 toolsets. Claude, Cursor, ChatGPT or a custom agent runtime can search, connect, message and enrich on a LinkedIn account you own.
 
 MCP and REST are the same contract. Every tool maps 1:1 to an endpoint in the [API reference](/api-reference/overview): one Zod schema defines the tool, the endpoint and this documentation, so an agent and your backend code see identical shapes, under the same server-side safety layer. A few account-administration endpoints are REST only, marked `x-gtm-surface: api` in the OpenAPI documents: API keys, OAuth clients and sessions, parts of billing (checkout, cancel, pause and resume among them), deleting a workspace or transferring its ownership, and retrying or cancelling webhook deliveries. Those stay with you and the app, out of an agent's reach.
 
@@ -13,6 +13,7 @@ MCP and REST are the same contract. Every tool maps 1:1 to an endpoint in the [A
 | Area | Examples |
 |---|---|
 | Messaging | send a message, voice message or InMail, search and sync the inbox |
+| Conversations | [find conversations with one person](/kb/inbox-and-message-sync#find-conversations-with-one-person) on `/mcp/linkedin/conversations` |
 | Message actions | edit the text of a sent basic LinkedIn message on `/mcp/linkedin/message-actions` |
 | Network | send, accept, withdraw or ignore connection requests, list connections and followers |
 | Groups | list members or your first-degree connections, start a private conversation with a member, check delivery, invite connections, request membership, withdraw a pending request or leave a group on `/mcp/linkedin/groups` |

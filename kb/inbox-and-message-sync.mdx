@@ -3,8 +3,9 @@ title: "Inbox and message sync"
 description: "How conversations and messages reach the platform: what the initial backfill imports, how often each surface re-syncs, what realtime push covers, and why a message may not be there yet."
 ---
 
-Your LinkedIn inbox is not read live. The platform keeps its own copy of every thread and
-message, built by a sync through the account's own browser and topped up by a realtime signal.
+Inbox search reads a stored copy of your threads and messages. The platform syncs that
+copy through the account's browser and updates it when it receives a realtime signal.
+You can also [look up conversations with one person](#find-conversations-with-one-person) directly on LinkedIn.
 
 ## Three inboxes, synced separately
 
@@ -23,6 +24,35 @@ SN and Recruiter threads sync only once the platform detects the subscription (`
 its own surface, every 360 minutes), which has to run before the **Sales Nav Conversations** or
 **Recruiter Conversations** row appears. A basic-messenger verb on an SN or Recruiter thread
 answers `422 messenger_type_mismatch`.
+
+### Find conversations with one person
+
+Use `get_linkedin_conversations_with_person` on `/mcp/linkedin/conversations` or
+`POST /api/linkedin-conversations/get-with-person` to find an existing thread in the
+regular LinkedIn inbox, even when it is outside the latest inbox page.
+
+```json
+{
+  "linkedin_account_sid": "ln_ac_aaaaaaaaaaaa",
+  "public_identifier": "alex-example"
+}
+```
+
+Identify the other person with `ln_id`, `sn_id`, `recruiter_id`, `ln_member_id` or
+`public_identifier`. A profile URL also works in `public_identifier`. Use `ln_id` when
+you have it to avoid an extra profile lookup. You need `can_view_linkedin_messages`
+on the account. The lookup uses the account's `self_account_sync` budget.
+
+The response includes `target_resolved_via` even when no conversations match. It is
+`null` if you provided the profile ID, `ledger` if your team's records supplied it,
+or `corpus` if it came from the stored profile index. Only `browser` means the
+account made one extra LinkedIn request to identify the person.
+
+Each match has a stable `items[].item.sid`. Pass it as `linkedin_conversation_sid` to
+`get_my_latest_linkedin_messages` on `/mcp/linkedin/messaging` to read the messages.
+The lookup refreshes the matching threads in LinkedIn's order. It has no cursor and
+returns no message bodies. If LinkedIn returns no matches, `items` is empty and previously
+stored history stays available through `search_linkedin_conversations`.
 
 ### Message a member of a shared group
 

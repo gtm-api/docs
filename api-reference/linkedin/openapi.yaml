@@ -11,7 +11,7 @@ info:
 
     GENERATED. This document is projected from the Zod MCP tool registry in `product/mcp/gtm.mcp` (one tool per public endpoint, 1:1). Do not edit it by hand; edit the tool definition and regenerate with `pnpm openapi:public`.
 
-    Surface: the public `/api` contract of `gtm.service.linkedin`, 210 operations. This is the only OpenAPI document the platform publishes. Internal (`/internal`) and health endpoints are deliberately absent: they are not part of any contract, they can change without notice, and the service source is their only description.
+    Surface: the public `/api` contract of `gtm.service.linkedin`, 211 operations. This is the only OpenAPI document the platform publishes. Internal (`/internal`) and health endpoints are deliberately absent: they are not part of any contract, they can change without notice, and the service source is their only description.
 
     Conventions:
     - Auth is a bearer JWT, optionally narrowed by the `Team-SID` header.
@@ -5156,6 +5156,49 @@ paths:
           $ref: "#/components/responses/McpServerError"
       x-gtm-mcp-tool: get_my_latest_linkedin_conversations_sales_nav
       x-gtm-mcp-mount: linkedin.messaging
+      x-gtm-entity: linkedin_conversations
+      x-gtm-operation: action
+      x-gtm-envelope: search
+      x-gtm-availability: ga
+      x-gtm-surface: both
+      x-gtm-dangerous: false
+      x-gtm-mass-action: false
+      x-gtm-step-eligible: false
+      x-gtm-schedule-required: false
+      x-gtm-tool-class: typical
+      x-gtm-paced-bucket: self_account_sync
+  /api/linkedin-conversations/get-with-person:
+    post:
+      operationId: get_linkedin_conversations_with_person
+      summary: Find LinkedIn conversations with a person
+      description: |-
+        Ask LinkedIn for the basic-messenger conversations between one team account and one person. Supply linkedin_account_sid and at least one person identifier, preferably ln_id. Refreshes only matching threads and returns their stored sids in LinkedIn order. No cursor or message bodies. An empty list means LinkedIn returned no matches. Pass items[].item.sid as linkedin_conversation_sid to get_my_latest_linkedin_messages to read a thread.
+
+        Contract:
+        - MCP tool `get_linkedin_conversations_with_person`, registry package `mcp.linkedin/linkedin_conversations`, mount `linkedin.conversations`.
+        - Operation `action`, response envelope `search`.
+        - Flags: paced: a call spends the `self_account_sync` smart-limit bucket of the account it runs on, and calls of one bucket are spaced per account. A short wait is slept by the server; a longer one answers 429 `rate_limited` with `context.retry_after`, and the same call succeeds from that moment. Parallel calls on one account queue behind each other.
+      tags:
+        - linkedin_conversations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GetLinkedinConversationsWithPersonRequest"
+      responses:
+        "200":
+          description: "`search` success envelope."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetLinkedinConversationsWithPersonResponse"
+        4XX:
+          $ref: "#/components/responses/McpClientError"
+        5XX:
+          $ref: "#/components/responses/McpServerError"
+      x-gtm-mcp-tool: get_linkedin_conversations_with_person
+      x-gtm-mcp-mount: linkedin.conversations
       x-gtm-entity: linkedin_conversations
       x-gtm-operation: action
       x-gtm-envelope: search
@@ -36994,6 +37037,285 @@ components:
         - operation
         - metrics
         - meta
+    GetLinkedinConversationsWithPersonRequest:
+      type: object
+      description: Request body of `get_linkedin_conversations_with_person`.
+      properties:
+        linkedin_account_sid:
+          type: string
+          minLength: 18
+          maxLength: 18
+          pattern: ^ln_ac_
+          description: LinkedIn account sid (ln_ac_…).
+        ln_id:
+          type: string
+          nullable: true
+          maxLength: 128
+          description: LinkedIn profile ID of the other person (ACoAA…).
+        sn_id:
+          type: string
+          nullable: true
+          maxLength: 128
+          description: Sales Navigator ID of the same person.
+        recruiter_id:
+          type: string
+          nullable: true
+          maxLength: 128
+          description: Recruiter profile ID of the same person.
+        ln_member_id:
+          type: string
+          nullable: true
+          maxLength: 64
+          description: Member number, as digits or urn:li:member:<n>.
+        public_identifier:
+          type: string
+          nullable: true
+          maxLength: 2048
+          description: Profile slug, link or ID. Resolution may require one extra profile read on this account.
+      required:
+        - linkedin_account_sid
+    GetLinkedinConversationsWithPersonResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        operation:
+          type: string
+          enum:
+            - search
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              item:
+                type: object
+                properties:
+                  sid:
+                    type: string
+                  team_sid:
+                    type: string
+                  linkedin_account_sid:
+                    type: string
+                  conversation_hash:
+                    type: string
+                    description: LinkedIn's OWN thread id, the 2-…== value that appears in a messaging URL and in every raw wire payload. Not our sid. This is the id a user has in hand when they name a thread, so filter.conversation_hash is how you turn it into a conversation sid.
+                  messenger_type:
+                    type: string
+                    enum:
+                      - linkedin
+                      - sales_navigator
+                      - recruiter
+                    description: "Messenger surface: the basic LinkedIn messenger, Sales Navigator, or the LinkedIn Recruiter inbox (the threads a recruiter seat owns; the counterpart is a recruiter_id)."
+                  ln_member_id:
+                    type: string
+                    nullable: true
+                  ln_id:
+                    type: string
+                    nullable: true
+                  sn_id:
+                    type: string
+                    nullable: true
+                  recruiter_id:
+                    type: string
+                    nullable: true
+                    description: "The counterpart's LinkedIn Recruiter (talent) profile id (AEMAA…): the ONLY id a messenger_type='recruiter' thread carries, and what send_linkedin_recruiter_message dispatches as the reply recipient. It does not decode to ln_member_id. Null on the other two surfaces."
+                  nickname:
+                    type: string
+                    nullable: true
+                  participants:
+                    type: array
+                    nullable: true
+                    items:
+                      type: object
+                      properties:
+                        company_ln_id:
+                          type: string
+                          description: Numeric company page ID when the participant is a page mailbox.
+                        participant_type:
+                          type: string
+                          description: LinkedIn participant kind for a display-only counterpart, such as custom or organization.
+                        ln_member_id:
+                          type: string
+                          nullable: true
+                        ln_id:
+                          type: string
+                          nullable: true
+                        sn_id:
+                          type: string
+                          nullable: true
+                        recruiter_id:
+                          type: string
+                          nullable: true
+                        nickname:
+                          type: string
+                          nullable: true
+                        full_name:
+                          type: string
+                          nullable: true
+                        headline:
+                          type: string
+                          nullable: true
+                        picture_url:
+                          type: string
+                          nullable: true
+                  is_group:
+                    type: boolean
+                    nullable: true
+                    description: "LinkedIn's own group flag (2026-09-24). true = a group thread: the counterpart fields above are null and participants holds every other member. null = not observed yet (a row synced before the flag was stored)."
+                  title:
+                    type: string
+                    nullable: true
+                    description: The group's name as LinkedIn shows it (max 256), refreshed by every conversations sync; null on a 1:1 thread and on a group nobody named.
+                  is_muted:
+                    type: boolean
+                    nullable: true
+                  unread_count:
+                    type: integer
+                    nullable: true
+                    description: "LinkedIn's own unread counter for the thread, synced from both messenger wires. A LEVEL, not a high-water mark: reading the thread elsewhere lowers it. null = never synced, which is not the same as a synced 0. mark-read / mark-unread mirror it immediately (read sets 0; unread sets a floor of 1, because after the verb all we truly know is \"more than zero\")."
+                  event_count:
+                    type: number
+                  last_activity_at:
+                    type: string
+                    nullable: true
+                  last_stored_message_at:
+                    type: string
+                    nullable: true
+                  last_message_sync_at:
+                    type: string
+                    nullable: true
+                  created_at:
+                    type: string
+                  updated_at:
+                    type: string
+                  deleted_at:
+                    type: string
+                    nullable: true
+                required:
+                  - sid
+                  - team_sid
+                  - linkedin_account_sid
+                  - conversation_hash
+                  - messenger_type
+                  - ln_member_id
+                  - ln_id
+                  - sn_id
+                  - recruiter_id
+                  - nickname
+                  - participants
+                  - is_group
+                  - title
+                  - is_muted
+                  - unread_count
+                  - event_count
+                  - last_activity_at
+                  - last_stored_message_at
+                  - last_message_sync_at
+                  - created_at
+                  - updated_at
+                  - deleted_at
+              included:
+                type: object
+                additionalProperties: {}
+            required:
+              - item
+              - included
+        pagination:
+          type: object
+          properties:
+            next_cursor:
+              type: string
+              nullable: true
+            has_more:
+              type: boolean
+            total_count:
+              type: integer
+              nullable: true
+          required:
+            - next_cursor
+            - has_more
+            - total_count
+        applied_filters:
+          type: object
+          additionalProperties: {}
+        includes:
+          type: array
+          items:
+            type: string
+        meta:
+          type: object
+          properties:
+            trace_id:
+              type: string
+              description: UUID v7; same 128-bit value as the X-Trace-Id header.
+            span_id:
+              type: string
+              pattern: ^[0-9a-f]{16}$
+              description: 16 hex chars, root span of this request.
+            timestamp:
+              type: string
+              description: ISO 8601 UTC (Y-m-dTH:i:sZ), response time.
+            duration_ms:
+              type: integer
+              minimum: 0
+              description: Server-side wall clock.
+            team_sid:
+              type: string
+              nullable: true
+              description: The team this call ran in (the token team, or the team_sid override). Null when unauthenticated; absent from pre-2026-08-20 backends.
+            actor_type:
+              type: string
+              nullable: true
+              description: user | agent | api_key | system. Null when unauthenticated; absent from pre-2026-08-20 backends.
+          required:
+            - trace_id
+            - span_id
+            - timestamp
+            - duration_ms
+        counts:
+          type: object
+          additionalProperties: {}
+        target_resolved_via:
+          type: string
+          nullable: true
+          enum:
+            - ledger
+            - corpus
+            - browser
+          description: How the recipient profile ID was found. Null when supplied directly. Only browser costs an extra profile read.
+        pacing:
+          type: object
+          properties:
+            linkedin_account_sid:
+              type: string
+              description: The account whose bucket the call spent.
+            limit_type:
+              type: string
+              description: The smart-limit bucket the call spent, e.g. send_messages.
+            next_call_after:
+              type: string
+              description: "ISO 8601, the same form as retry_after: the moment this same call goes through again without waiting. The next pacing slot while the day has budget left, the daily reset when it has none, the end of a LinkedIn lock while one stands."
+            remaining_today:
+              type: integer
+              minimum: 0
+              description: daily_limit minus done_today_count of that bucket, after this call.
+          required:
+            - linkedin_account_sid
+            - limit_type
+            - next_call_after
+            - remaining_today
+      required:
+        - success
+        - operation
+        - items
+        - pagination
+        - applied_filters
+        - includes
+        - meta
+        - target_resolved_via
     GetLinkedinFollowersMetricsRequest:
       type: object
       description: Request body of `get_linkedin_followers_metrics`.
