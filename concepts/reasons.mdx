@@ -10,22 +10,23 @@ sentence below, so an agent branches on the reason and a person reads the messag
 refers to are in `error.context` (a `retry_after` timestamp, a `resend_available_at`, a `max_bytes`).
 
 This page is generated from the same table the backends answer from (one catalog per service, checked in CI so no
-reason is thrown without a sentence). 335 reasons across 4 services.
+reason is thrown without a sentence). 350 reasons across 4 services.
 
 | Reason | What it means | Service |
 |---|---|---|
 | `access_type_identity_mismatch` | _the field_ does not match access_type: an internal session carries no access key, an external one carries no connected user. | linkedin |
+| `account_already_moving` | Another move already holds this mailbox; it can be moved again once that move has finished or has been undone. | email |
 | `account_already_shared` | This account is already shared; recall the share before sharing it again. | id |
 | `account_bound_other_team` | **linkedin:** This LinkedIn member is already connected in another workspace; one member lives in one workspace at a time.<br/>**email:** This mailbox is already connected in another workspace. | linkedin, email |
 | `account_currently_shared` | This account is shared out right now; recall the share before transferring it. | id |
 | `account_erasure_pending` | This account is deactivated and waiting for erasure; use the cancel link in the deactivation email to sign in again. | id |
 | `account_has_queued_sends` | This mailbox has mail queued to go out on its current email server; it moves once the queue is empty (or the queued messages are cancelled). | email |
 | `account_missing_ln_id` | The LinkedIn account behind this call has no profile URN of its own yet, so it cannot address the wire; wait for its initial sync to finish (linkedin_accounts.ln_id fills on the first profile read). | linkedin |
-| `account_moving` | This mailbox is being moved to another email server; it sends again once the move has finished. | email |
+| `account_moving` | This mailbox is being moved to another email server; it sends again, and can be changed or deleted, once the move has finished. | email |
 | `account_not_active` | This email account is not active (see context.status), so it cannot send; reconnect it first. | email |
 | `account_not_in_team` | That LinkedIn account is not usable here: it is missing, deleted, or belongs to another workspace. | linkedin |
 | `account_not_lendable` | This account cannot be lent: it has not completed its login yet. | linkedin |
-| `account_not_movable` | A hosted mailbox cannot be moved to another email server: its mail lives only on the server it was created on. | email |
+| `account_not_movable` | **id:** A hosted mailbox cannot be moved: its mail lives only on the server it was created on (context.email_account_sids).<br/>**email:** A hosted mailbox cannot be moved to another email server: its mail lives only on the server it was created on. | id, email |
 | `account_not_searchable` | The mailbox cannot be searched at its provider right now: it is not active, or it is a hosted mailbox whose mirror already holds every message; reconnect it, or search the mirror with email-messages.search. | email |
 | `account_not_shareable` | The channel refused to lend this account (see context.detail): it is not in a state that can be handed over. | id |
 | `account_not_syncable` | This account has no sync runs (see context.detail). | email |
@@ -105,6 +106,7 @@ reason is thrown without a sentence). 335 reasons across 4 services.
 | `domain_bound_other_team` | **id:** This hostname is already a tracking domain of another workspace.<br/>**email:** This domain is already registered in another workspace. | id, email |
 | `domain_required` | domain is required. | id |
 | `duplicate_host_port` | An automation server is already registered at this ip and port. | linkedin |
+| `email_account_already_in_team` | The workspace that receives already holds some of these mailboxes under a sid of its own (context.email_account_sids): the same address. Leave them out, or delete them there first. | id |
 | `email_account_on_another_box` | Some of these mailboxes are on a different email server than the one named as the source. | id |
 | `email_account_on_another_server` | This address is already a mailbox of this workspace on another of its email servers (context.email_box_sid, context.email_box_name; the mailbox is context.email_account_sid), and a workspace holds one mailbox per address, so nothing was connected; use it on that server, move it to this one (Email Accounts, Move to another server), or delete it there and connect it here again. | email |
 | `email_box_already_on_plan` | This email server is already on that plan. | id |
@@ -120,17 +122,24 @@ reason is thrown without a sentence). 335 reasons across 4 services.
 | `email_box_not_billed` | No live subscription pays for this email server, so its plan cannot be changed; restore the subscription first. | id |
 | `email_box_not_ready` | **id:** The email server that holds this mailbox is not active right now.<br/>**orchestration:** The email box is not in a state that can take part in a move (see context.status); the source must be active or suspended and the target active. | id, orchestration |
 | `email_box_not_replaceable` | **id:** The box named in replaces_email_box_sid is not the workspace's single live box (or is not active or suspended), so it cannot be replaced.<br/>**orchestration:** The current email box is not in a state a new one can replace (see context.status or context.detail); only an active or suspended box is replaced. | id, orchestration |
+| `email_box_not_replacing` | A box takes keys only from the box it replaces (a migrate's new box from the old one), and from_email_box_sid names another box. Nothing was carried. | id |
 | `email_box_not_serving` | Settings can be copied from a server that is running; _the field_ names one that is not. | id |
 | `email_box_ops_disabled` | This deployment is not a workspace mailbox host; box operations are off here. | email |
 | `email_box_purchase_in_progress` | An email server purchase of this workspace has not finished, so this one was not started and nothing was charged for it. Search the servers in a minute: the same purchase asked again is answered with its server. When context.retry_after is set, an earlier purchase of the same name, plan and location stopped half-way; if its server is not there by that time, buy again. | id |
 | `email_box_required` | Name the email server this call is for in the Email-Box-SID header. | email |
+| `email_box_run_refused` | The move was not started (context.detail). Nothing was moved. | id |
+| `email_box_runs_unavailable` | The email server runs could not be read or queued just now, so nothing was started or released. Ask again in a minute. | id |
+| `email_box_secrets_missing` | The box this one replaces holds no value for the keys in context.missing, so nothing was carried. | id |
+| `email_box_secrets_not_carried` | This box replaces another one and its bundle does not carry that box's keys, so no machine is armed for it: write its bundle through carry-secrets first. | id |
 | `email_box_unaddressable` | This box is not live or has no hostname and access key yet, so it cannot be addressed. | id |
+| `email_move_unfinished` | Mailboxes of this workspace are in the middle of a move, between two workspaces or between two of its email servers (context.run_sids). Finish it first: read each move and resume a failed one with its retry. | id |
 | `email_server_out_of_stock` | No machine for this email server plan is in stock right now (context.plan, and context.location for a new server). Nothing was charged; try again later or choose another plan. | id |
 | `email_server_price_missing` | The billing catalog has no price for this email server plan yet; try again later. | id |
 | `email_server_stock_unknown` | Whether a machine for this email server plan is in stock could not be checked just now. Nothing was charged; try again in a minute. | id |
 | `email_servers_not_offered` | Email servers cannot be bought on this deployment yet. | id |
 | `email_taken` | An account with this email already exists; sign in and connect the agent from the app instead. | id |
 | `event_invite_rejected` | LinkedIn refused at least one invitation of this batch and the wire does not say which; check that this account may invite to the event (LinkedIn offers it the Invite button there) and that every target is a 1st-degree connection, then retry with the targets that are. | linkedin |
+| `external_ref_reused` | This reference already names another move (context.run_sid), with other workspaces, servers or mailboxes. Use a new reference for a new move. | id |
 | `facet_id_required` | _the field_ needs the id: LinkedIn Sales Navigator matches this filter by id only and ignores a value without one. Resolve the text with sales-nav-param-id-lookup, or build the search with build-search-url. | linkedin |
 | `facet_value_not_found` | LinkedIn's typeahead offers nothing for this text, and this filter takes ids only; check the spelling, or pass an id from the lookup tool. | linkedin |
 | `filters_must_be_a_non_empty_object` | source_input.filters must be an object with at least one search filter. | linkedin |
@@ -204,11 +213,15 @@ reason is thrown without a sentence). 335 reasons across 4 services.
 | `method_not_available` | This source method has no live fetcher yet; pick another source, or feed the run through append-items. | linkedin |
 | `missing_invitation_id` | This invitation carries no LinkedIn invitation id or secret, so the wire cannot act on it; sync the invitations and retry. | linkedin |
 | `missing_profile_id` | This connection row stores no profile URN, so the wire cannot be asked about it; sync the connections and retry. | linkedin |
-| `move_bundle_other_team` | The move bundle was exported for another workspace. | email |
+| `move_bundle_other_run` | The move bundle was sealed by another run than the one that asks: a bundle is opened only by the run that exported it. | email |
+| `move_bundle_other_team` | The move bundle was exported for another workspace, or for a move this call does not name: a bundle is opened only by the pair of workspaces it was sealed for. | email |
+| `move_bundle_unexpected_account` | The move bundle carries a mailbox the run did not name; nothing of it was taken. | email |
 | `move_bundle_unreadable` | The move bundle cannot be read on this server (a different key, or not a bundle); export it again with the transfer_key both servers are given. | email |
 | `move_key_not_configured` | This deployment has no internal key to seal a move bundle with; pass a transfer_key. | email |
-| `move_oauth_app_missing` | The sign-in application this mailbox uses (context.email_oauth_app_sid) is not registered on the target server; register it there, or reconnect the mailbox through the platform application, then move it. | email |
-| `move_target_row_conflict` | A mailbox with this sid already exists on the target server and is not the one being moved (deleted, or another workspace's). | email |
+| `move_oauth_app_missing` | The sign-in application this mailbox uses (context.email_oauth_app_sid) is not registered on the target server; register it there, or reconnect the mailbox through the platform application, then move it. Between two workspaces the receiving one must hold its own registration of the same application (the same provider and client id). | email |
+| `move_row_invalid` | The move bundle's row of this mailbox is not one this server can store; the mailbox was not taken and stays where it was. | email |
+| `move_target_holds_mailbox` | The receiving workspace already holds this mailbox under another sid (the same address or the same provider account); it was not moved in a second time. | email |
+| `move_target_row_conflict` | A mailbox with this sid already exists on the target server and is not the one being moved (deleted, another workspace's, or a copy that still waits for the end of the move that took the mailbox away from this server). | email |
 | `no_automation_server_available` | No automation server has capacity for a new browser right now; retry later. | linkedin |
 | `no_canary_available` | No canary account is available to run the check right now; retry later. | linkedin |
 | `no_default_team` | This user belongs to no workspace yet; create one or accept an invitation first. | id |
@@ -287,7 +300,8 @@ reason is thrown without a sentence). 335 reasons across 4 services.
 | `retry_limit_exceeded` | This item has been retried 10 times, the most one item takes; check why its step keeps failing (error_message), then create a new run for this target if it should still go. | orchestration |
 | `run_in_progress` | A run of this auto-scrape is still in flight; wait for it to finish or stop it. | linkedin |
 | `run_not_active` | This run does not take new items: context.reason_detail says why (deleted, or the pause's reason) and context.detail what to do. A run held for a spent limit still takes them; a canary_failed run needs its canary retried and the gate released, or a new run. | orchestration |
-| `run_not_failed` | Only a failed provisioning run can be retried; this one has not failed. | orchestration |
+| `run_not_failed` | **id:** Only a failed move is resumed; this one is context.status.<br/>**orchestration:** Only a failed provisioning run can be retried; this one has not failed. | id, orchestration |
+| `run_undo_in_progress` | This run failed a moment ago and is still putting things back; ask again in a minute. | orchestration |
 | `run_window_expired` | More than 15 minutes passed since the login was confirmed; open a new session. | linkedin |
 | `sales_nav_required` | This source reads Sales Navigator and the account has no Sales Navigator seat; pick an account with one, or a LinkedIn-search source. | linkedin |
 | `sales_session_stale` | LinkedIn refused this Sales Navigator call for a stale seat session; the platform re-arms the session or moves the call off the seat on the next attempt, retry after retry_after. | linkedin |
@@ -329,6 +343,7 @@ reason is thrown without a sentence). 335 reasons across 4 services.
 | `team_already_has_subscription` | This workspace already has a subscription applied; cancel or replace it first. | id |
 | `team_partner_managed` | This workspace is managed by a partner; billing changes come through the partner. | id |
 | `team_unavailable` | That workspace does not exist or was deleted. | id |
+| `teams_of_different_partners` | Mailboxes move between two workspaces only when the same partner manages both; these two are not one partner's. Nothing was moved. | id |
 | `too_many_lookups` | These filters need more typeahead lookups than one call resolves; pass ids for some values (the lookup tools return them), or split the search. | linkedin |
 | `too_many_recipients` | A send reaches at most 50 recipients across to, cc and bcc together; split it into several sends. | email |
 | `too_many_splits` | group_by would produce more than 500 groups; narrow the filter or split on a field with fewer values. | linkedin, id, orchestration |
