@@ -3,6 +3,16 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-12-12" description="Buy a second workspace and keep the free one">
+  Sandbox covers one workspace per account. Once yours is taken, a new workspace is bought together with
+  its plan: pass `new_team_name` and a paid plan's `price_sid` to `POST /api/billing-subscriptions/create-checkout`.
+  The answer carries the `checkout_url` and the reserved `result.new_team_sid`, and the workspace is created,
+  with you as its owner, once Paddle confirms the payment. Your free workspace keeps its plan, and a free
+  plan in that call answers `paid_plan_required`. To pick the path first, `POST /api/teams/creation-capacity`
+  answers `result.free_available`; `POST /api/teams` still answers `409 free_workspace_limit` when the free
+  slot is taken. See [Create and switch workspaces](/kb/workspaces-and-team-members#create-and-switch-workspaces).
+</Update>
+
 <Update label="2026-12-10" description="Find LinkedIn conversations with one person">
   Use `get_linkedin_conversations_with_person` on `/mcp/linkedin/conversations` to look up matching
   threads directly on LinkedIn and get their conversation sids in one call.

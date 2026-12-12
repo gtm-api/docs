@@ -10,7 +10,7 @@ sentence below, so an agent branches on the reason and a person reads the messag
 refers to are in `error.context` (a `retry_after` timestamp, a `resend_available_at`, a `max_bytes`).
 
 This page is generated from the same table the backends answer from (one catalog per service, checked in CI so no
-reason is thrown without a sentence). 350 reasons across 4 services.
+reason is thrown without a sentence). 351 reasons across 4 services.
 
 | Reason | What it means | Service |
 |---|---|---|
@@ -132,7 +132,7 @@ reason is thrown without a sentence). 350 reasons across 4 services.
 | `email_box_secrets_missing` | The box this one replaces holds no value for the keys in context.missing, so nothing was carried. | id |
 | `email_box_secrets_not_carried` | This box replaces another one and its bundle does not carry that box's keys, so no machine is armed for it: write its bundle through carry-secrets first. | id |
 | `email_box_unaddressable` | This box is not live or has no hostname and access key yet, so it cannot be addressed. | id |
-| `email_move_unfinished` | Mailboxes of this workspace are in the middle of a move, between two workspaces or between two of its email servers (context.run_sids). Finish it first: read each move and resume a failed one with its retry. | id |
+| `email_move_unfinished` | Mailboxes of this workspace are in the middle of a move, between two workspaces or between two of its email servers (context.run_sids; context.asks_pending counts moves asked a moment ago whose run is not known yet, which settle within minutes). Finish it first: read each move and resume a failed one with its retry. | id |
 | `email_server_out_of_stock` | No machine for this email server plan is in stock right now (context.plan, and context.location for a new server). Nothing was charged; try again later or choose another plan. | id |
 | `email_server_price_missing` | The billing catalog has no price for this email server plan yet; try again later. | id |
 | `email_server_stock_unknown` | Whether a machine for this email server plan is in stock could not be checked just now. Nothing was charged; try again in a minute. | id |
@@ -248,6 +248,7 @@ reason is thrown without a sentence). 350 reasons across 4 services.
 | `owner_cannot_be_rescoped` | The workspace owner sees every account; a sender slice applies to other members only. | id |
 | `paddle_unavailable` | The billing provider did not answer; retry in a minute. | id |
 | `page_size_above_linkedin_max` | LinkedIn's content search serves at most 50 posts per page and answers a larger request with an empty page, so page_size stops at 50 here; ask for 50 or fewer and follow paging.next_cursor for the rest. | linkedin |
+| `paid_plan_required` | Choose a paid plan to create another workspace. | id |
 | `paid_subscription_applied` | A paid subscription is applied to this workspace; unapply and cancel it before deleting the workspace. | id |
 | `partner_managed` | This workspace is managed by a partner; email servers come through the partner. | id |
 | `partner_sentinel_missing` | The partner-managed workspace has no internal subscription row; provisioning did not finish. | id |

@@ -44,10 +44,18 @@ the new workspace immediately, as its owner.
 
 <Note>
 Your first workspace starts on [Sandbox, the forever free plan](/kb/billing-and-plans): one
-connected-account slot, no card, no time limit. Sandbox is one workspace per account, so a further
-workspace you create comes up without capacity until you buy a plan for it. Plans are per
-workspace: a paid plan on one workspace grants nothing to another.
+connected-account slot, no card, no time limit. Sandbox is one workspace per account. Once yours is
+taken, **Create workspace** says so and its button reads **Continue to payment**: you pick a paid plan
+for the new workspace, and it is created, with you as its owner, once the payment goes through. Your
+free workspace keeps its plan. Plans are per workspace: a paid plan on one workspace grants nothing to
+another.
 </Note>
+
+Over the API, `POST /api/teams/creation-capacity` answers `result.free_available` (whether the free
+slot is still open). When it is taken, `POST /api/teams` answers `409 free_workspace_limit`, and the
+new workspace is bought with `POST /api/billing-subscriptions/create-checkout`, passing `new_team_name`
+and a paid plan's `price_sid`: the answer carries the `checkout_url` for a person to pay and the
+reserved `result.new_team_sid` to poll for once the payment settles.
 
 Switching reloads the page: an access token names exactly one workspace and carries its home
 cluster, so the app calls `POST /auth/switch-team`, gets a new access and refresh token, blacklists
