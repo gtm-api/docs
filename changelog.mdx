@@ -3,6 +3,20 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-12-14" description="Post reads: every page of comments, counts in post search, replies by company pages">
+  **Every page of a post's comments.** `scrape_linkedin_get_post_comments` (`get-post-comments`) reads past the first
+  page: the `paging.next_cursor` of one page opens the next, on any of your accounts. A post LinkedIn does not have, or
+  has not served yet, answers `404 target_not_found` instead of `503 linkedin_page_unreadable`, so there is nothing to retry.
+
+  **Counts and text in post search.** `scrape_linkedin_search_posts` (`search-posts`) fills `comments_count` and
+  `reshares_count` on its rows, and leaves them `null` only when LinkedIn's page carries no count for the post; `0` is a
+  real zero. A post LinkedIn offers to translate comes back with its own text, not an internal key.
+
+  **Replies next to a company page's reply.** `scrape_linkedin_get_comment_replies` (`get-comment-replies`) reads a page
+  of replies that holds a reply written by a company page; such a page used to be refused whole. The company's own reply
+  has no member id, so it is counted in `skipped_invalid_rows`, and the members' replies come back as rows.
+</Update>
+
 <Update label="2026-12-12" description="Buy a second workspace and keep the free one">
   Sandbox covers one workspace per account. Once yours is taken, a new workspace is bought together with
   its plan: pass `new_team_name` and a paid plan's `price_sid` to `POST /api/billing-subscriptions/create-checkout`.
