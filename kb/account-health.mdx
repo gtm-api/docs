@@ -27,7 +27,8 @@ The account's `status` field is platform lifecycle (`new`, `initial_syncing`, `a
 session died still reads `status: "active"`. The signed-out fact is the bound browser's
 `status: "login_issue"`, or `"restricted"` when the platform checked the account right after
 the logout from another LinkedIn account and found its public profile gone (a restriction, or
-a closed account). There is no separate `logged_out` value.
+a closed account), or `"account_mismatch"` when another LinkedIn member is signed in to it.
+There is no separate `logged_out` value.
 </Warning>
 
 In the app the signal is the red **Signed out of LinkedIn** state on the sender row and in the

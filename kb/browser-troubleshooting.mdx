@@ -183,6 +183,24 @@ cap the link is redeemable until it expires, so pass `max_connects: 1` to make i
 single-use. Send it through a private channel and revoke it once the login is done.
 </Warning>
 
+## `account_mismatch`: someone else is signed in
+
+Every browser belongs to one LinkedIn account. When it starts, the platform checks who LinkedIn says is signed in, and
+compares that member with the account. A different member means someone signed in to the wrong browser, most often a
+colleague who opened another sender's access link. The browser then goes to `account_mismatch` instead of `running` and
+is powered off, so nothing is read or sent under the wrong name.
+
+- `error_reason` on the browser names the member who is signed in, and the **Browser event log** keeps an
+  `account_mismatch` row with both members.
+- The person who connected the browser gets an email that names the account and who is signed in.
+- The webhooks `antidetect-browsers.account-mismatch` and `linkedin-accounts.account-mismatch` go out, with the found
+  member in `signed_in_as`.
+- A call on that sender answers HTTP 409 with `error.context.reason = "browser_account_mismatch"`.
+
+To fix it, open the cloud browser, sign the other member out of LinkedIn, and sign in as the account's owner, the same
+way as in the [re-login steps](#re-login-is-the-only-fix). Nothing wakes the browser on its own. Once the right member is
+signed in it goes back to `running`, and syncing picks up where it stopped.
+
 ## `restricted`: LinkedIn took the account away
 
 The drawer shows **Restricted by LinkedIn** in place of the signed-out banner, and the
@@ -208,7 +226,8 @@ Three things follow from the verdict:
 Over the API, a dispatch on a restricted sender is refused with HTTP 409 and
 `error.context.reason = "browser_account_restricted"` (the logged-out refusal reads
 `browser_logged_out`), and the account search's `counts.restricted_count` says how many
-senders sit there; `counts.signed_out_count` counts both red statuses.
+senders sit there; `counts.signed_out_count` counts `login_issue`,
+`restricted` and `account_mismatch` together.
 
 ### When LinkedIn lifts the restriction
 

@@ -11,7 +11,7 @@ info:
 
     GENERATED. This document is projected from the Zod MCP tool registry in `product/mcp/gtm.mcp` (one tool per public endpoint, 1:1). Do not edit it by hand; edit the tool definition and regenerate with `pnpm openapi:public`.
 
-    Surface: the public `/api` contract of `gtm.service.linkedin`, 211 operations. This is the only OpenAPI document the platform publishes. Internal (`/internal`) and health endpoints are deliberately absent: they are not part of any contract, they can change without notice, and the service source is their only description.
+    Surface: the public `/api` contract of `gtm.service.linkedin`, 212 operations. This is the only OpenAPI document the platform publishes. Internal (`/internal`) and health endpoints are deliberately absent: they are not part of any contract, they can change without notice, and the service source is their only description.
 
     Conventions:
     - Auth is a bearer JWT, optionally narrowed by the `Team-SID` header.
@@ -1629,7 +1629,7 @@ paths:
                 - linkedin_conversations_counts
                 - linkedin_followers_counts
                 - initial_sync
-              description: "antidetect_browser carries the sender LOGIN and runtime state (browser status login_issue means signed out of LinkedIn, restricted means signed out and the public profile is gone, a LinkedIn restriction; also error_reason, logout_count, last_logout_at). The account item alone cannot answer \"is this sender signed in\": its status field is lifecycle. Health data: linkedin_account_smart_limits (budgets and holds), linkedin_account_snapshot (latest warmup score), linkedin_account_quota_hits / linkedin_account_block_log (last 50 incident rows each), *_counts (child tallies). initial_sync is the first sync of a new account, null once it is done: state (syncing | waiting_for_reads = the day's reads are used and it goes on by itself at resumes_at | waiting_for_browser = start the browser or sign in again), conversations_synced, estimated_completion_at and estimated_days_left (0 = today; both null in the first minutes and while the browser is down). A large account takes days on purpose: reading it in one go is not safe, so the platform paces it. Until it is done outbound verbs wait and the limits are provisional, set when it finishes. Say that, not that something is stuck."
+              description: "antidetect_browser carries the sender LOGIN and runtime state (browser status login_issue means signed out of LinkedIn, restricted means signed out and the public profile is gone, a LinkedIn restriction; account_mismatch means signed in as another LinkedIn member, whom error_reason names; also error_reason, logout_count, last_logout_at). The account item alone cannot answer \"is this sender signed in\": its status field is lifecycle. Health data: linkedin_account_smart_limits (budgets and holds), linkedin_account_snapshot (latest warmup score), linkedin_account_quota_hits / linkedin_account_block_log (last 50 incident rows each), *_counts (child tallies). initial_sync is the first sync of a new account, null once it is done: state (syncing | waiting_for_reads = the day's reads are used and it goes on by itself at resumes_at | waiting_for_browser = start the browser or sign in again), conversations_synced, estimated_completion_at and estimated_days_left (0 = today; both null in the first minutes and while the browser is down). A large account takes days on purpose: reading it in one go is not safe, so the platform paces it. Until it is done outbound verbs wait and the limits are provisional, set when it finishes. Say that, not that something is stuck."
       responses:
         "200":
           description: "`get` success envelope."
@@ -1653,6 +1653,62 @@ paths:
       x-gtm-step-eligible: false
       x-gtm-schedule-required: false
       x-gtm-tool-class: trivial
+    delete:
+      operationId: delete_linkedin_account
+      summary: Delete LinkedIn account
+      description: |-
+        Delete (soft-delete) one LinkedIn account whose antidetect browser is already gone: destructive, protected (preview then confirm). It frees the LinkedIn member, so another team can connect it; a later sign-in in this team brings back the same sid with its history. An account whose browser is live is refused with 409 conflict (context.reason=account_has_browser, context.antidetect_browser_sid) and nothing changes: delete that browser with delete_antidetect_browser, which takes the account with it. The original of an account lent out is refused too (account_shared_out): recall the share first. The cascade fails the account's pending activity rows. A row already deleted answers already_deleted: true and changes nothing, so a call repeated after a lost answer is safe.
+
+        Contract:
+        - MCP tool `delete_linkedin_account`, registry package `mcp.linkedin/linkedin_accounts`, mount `linkedin.browsers`.
+        - Operation `delete`, response envelope `delete_cascade`.
+        - Flags: dangerous: the MCP layer gates it behind a preview/commit token, and the effect cannot be undone through this API.
+      tags:
+        - linkedin_accounts
+      parameters:
+        - name: sid
+          in: path
+          required: true
+          description: Path segment `{sid}`.
+          schema:
+            type: string
+            minLength: 18
+            maxLength: 18
+            pattern: ^ln_ac_
+        - name: acknowledge[]
+          in: query
+          required: false
+          description: Resolution codes for soft blockers the user confirmed.
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+            description: Resolution codes for soft blockers the user confirmed.
+      responses:
+        "200":
+          description: "`delete_cascade` success envelope."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteLinkedinAccountResponse"
+        4XX:
+          $ref: "#/components/responses/McpClientError"
+        5XX:
+          $ref: "#/components/responses/McpServerError"
+      x-gtm-mcp-tool: delete_linkedin_account
+      x-gtm-mcp-mount: linkedin.browsers
+      x-gtm-entity: linkedin_accounts
+      x-gtm-operation: delete
+      x-gtm-envelope: delete_cascade
+      x-gtm-availability: ga
+      x-gtm-surface: both
+      x-gtm-dangerous: true
+      x-gtm-mass-action: false
+      x-gtm-step-eligible: false
+      x-gtm-schedule-required: false
+      x-gtm-tool-class: typical
     patch:
       operationId: set_linkedin_account_label
       summary: Set account label
@@ -8832,7 +8888,7 @@ paths:
       operationId: scrape_linkedin_get_post_comments
       summary: Scrape post comments
       description: |-
-        Direct LinkedIn read (bypasses our DB): one page of the COMMENTS on ONE post, live. This is the only comments read there is - a row carries the comment AND the person who wrote it (content, posted_at, comment_permalink, reactions_count, replies_count, is_pinned, is_edited + member id, nickname, name, headline), annotated with is_own, so reading "what was written" and "who commented" is a single call and never two. Target any post by URL, activity URN, or the backend urn a company-page post / newsletter issue / group thread carries (share, ugcPost, groupPost) in post. Top-level comments only: replies are not on this wire at all, replies_count is a count. Order with sort_order; one wire page per call, page on with cursor.
+        Direct LinkedIn read (bypasses our DB): one page of the COMMENTS on ONE post, live. This is the only comments read there is - a row carries the comment AND the person who wrote it (content, posted_at, comment_permalink, reactions_count, replies_count, is_pinned, is_edited + member id, nickname, name, headline), annotated with is_own, so reading "what was written" and "who commented" is a single call and never two. Target any post by URL, activity URN, or the backend urn a company-page post / newsletter issue / group thread carries (share, ugcPost, groupPost) in post. Top-level comments only: replies_count is a count; scrape_linkedin_get_comment_replies reads the replies by comment_ln_id. Order with sort_order; one wire page per call, page on with cursor. A post LinkedIn serves no comment thread for to the reading account (deleted, not visible to it, or published within the last hour) answers 404 target_not_found, recoverable false; for a new post ask again later under a new idempotency_key.
 
         Contract:
         - MCP tool `scrape_linkedin_get_post_comments`, registry package `mcp.linkedin/linkedin_scraping`, mount `linkedin.scraping`.
@@ -9348,7 +9404,7 @@ paths:
       operationId: scrape_linkedin_search_posts
       summary: Scrape post search
       description: |-
-        LinkedIn content search: find POSTS by keywords, recency or author. The discovery front door for post-engagement plays (feed the returned post_ln_id into the commenters / reactors / resharers tools). Addressed EITHER by `filters` (keywords REQUIRED) OR by a pasted /search/results/content/ `url`, which the node parses back into the same filter object: exactly one of the two, never both, never neither. CURSOR paginated, unlike every other search here: feed paging.next_cursor back verbatim and size the page with page_size. A page is the end only when LinkedIn itself answers that the window is empty; an answer the platform cannot read is refused (503 linkedin_page_unreadable, retry in a minute), never returned as an empty page.
+        LinkedIn content search: find POSTS by keywords, recency or author. The discovery front door for post-engagement plays (feed the returned post_ln_id into the commenters / reactors / resharers tools). Addressed EITHER by `filters` (keywords REQUIRED) OR by a pasted /search/results/content/ `url`, which the node parses back into the same filter object: exactly one of the two, never both, never neither. CURSOR paginated, unlike every other search here: feed paging.next_cursor back verbatim and size the page with page_size. A page is the end only when LinkedIn itself answers that the window is empty; an answer the platform cannot read is refused (503 linkedin_page_unreadable, retry in a minute), never returned as an empty page. Each row carries reactions_count, comments_count and reshares_count as the result card counts them, so a post nobody commented on can be skipped before its comments are read.
 
         Contract:
         - MCP tool `scrape_linkedin_search_posts`, registry package `mcp.linkedin/linkedin_scraping`, mount `linkedin.scraping`.
@@ -10769,7 +10825,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -11314,7 +11370,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -12753,6 +12809,7 @@ components:
                 - running_issue
                 - login_issue
                 - restricted
+                - account_mismatch
                 - client_error_investigation
                 - support_error_investigation
                 - maintenance
@@ -14235,6 +14292,89 @@ components:
         - soft_deleted
         - cascade
         - meta
+    DeleteLinkedinAccountResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        operation:
+          type: string
+          enum:
+            - delete
+        item:
+          type: object
+          additionalProperties: {}
+        already_deleted:
+          type: boolean
+        soft_deleted:
+          type: boolean
+        cascade:
+          type: object
+          nullable: true
+          properties:
+            summary:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  entity:
+                    type: string
+                  deleted:
+                    type: integer
+                  cancelled:
+                    type: integer
+                required:
+                  - entity
+                  - deleted
+            recovery_available_until:
+              type: string
+              nullable: true
+          required:
+            - summary
+            - details
+            - recovery_available_until
+        meta:
+          type: object
+          properties:
+            trace_id:
+              type: string
+              description: UUID v7; same 128-bit value as the X-Trace-Id header.
+            span_id:
+              type: string
+              pattern: ^[0-9a-f]{16}$
+              description: 16 hex chars, root span of this request.
+            timestamp:
+              type: string
+              description: ISO 8601 UTC (Y-m-dTH:i:sZ), response time.
+            duration_ms:
+              type: integer
+              minimum: 0
+              description: Server-side wall clock.
+            team_sid:
+              type: string
+              nullable: true
+              description: The team this call ran in (the token team, or the team_sid override). Null when unauthenticated; absent from pre-2026-08-20 backends.
+            actor_type:
+              type: string
+              nullable: true
+              description: user | agent | api_key | system. Null when unauthenticated; absent from pre-2026-08-20 backends.
+          required:
+            - trace_id
+            - span_id
+            - timestamp
+            - duration_ms
+      required:
+        - success
+        - operation
+        - item
+        - already_deleted
+        - soft_deleted
+        - cascade
+        - meta
     DeleteLinkedinArticleRequest:
       type: object
       description: Request body of `delete_linkedin_article`.
@@ -15598,7 +15738,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -16488,7 +16628,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -17073,7 +17213,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -24107,7 +24247,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -24731,6 +24871,7 @@ components:
                 - running_issue
                 - login_issue
                 - restricted
+                - account_mismatch
                 - client_error_investigation
                 - support_error_investigation
                 - maintenance
@@ -25151,6 +25292,7 @@ components:
                 - running_issue
                 - login_issue
                 - restricted
+                - account_mismatch
                 - client_error_investigation
                 - support_error_investigation
                 - maintenance
@@ -26444,7 +26586,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -27015,7 +27157,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -27608,7 +27750,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -28126,7 +28268,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -28633,7 +28775,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -29157,7 +29299,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -29714,7 +29856,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -30234,7 +30376,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -30828,7 +30970,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -31392,7 +31534,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -32014,7 +32156,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -32684,7 +32826,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -33279,7 +33421,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -33786,7 +33928,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -34352,7 +34494,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -41420,7 +41562,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -42002,7 +42144,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -42584,7 +42726,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -43152,7 +43294,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -46202,6 +46344,7 @@ components:
                 - running_issue
                 - login_issue
                 - restricted
+                - account_mismatch
                 - client_error_investigation
                 - support_error_investigation
                 - maintenance
@@ -46767,7 +46910,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -47510,7 +47653,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -48376,6 +48519,7 @@ components:
                 - running_issue
                 - login_issue
                 - restricted
+                - account_mismatch
                 - client_error_investigation
                 - support_error_investigation
                 - maintenance
@@ -48761,6 +48905,7 @@ components:
                 - running_issue
                 - login_issue
                 - restricted
+                - account_mismatch
                 - client_error_investigation
                 - support_error_investigation
                 - maintenance
@@ -50985,7 +51130,7 @@ components:
                     description: Public deep link to this comment.
                   replies_count:
                     type: integer
-                    description: "How many replies the comment has. A COUNT ONLY: this verb queries the post's comment list and fetches no replies, so there is no way to read them and no replies array to ask for."
+                    description: "How many replies the comment has, as a count: the row carries no replies array. Read the replies themselves with scrape_linkedin_get_comment_replies, by this row's comment_ln_id."
                   impressions_count:
                     type: integer
                     nullable: true
@@ -51056,7 +51201,7 @@ components:
               description: The comment the replies were read under, in the public urn form.
             skipped_invalid_rows:
               type: integer
-              description: Wire replies with urn=null / no decodable author skipped.
+              description: Wire replies with urn=null / no decodable author skipped; a reply written by a company page has no member id and is counted here.
           required:
             - rows
             - paging
@@ -51157,7 +51302,7 @@ components:
         cursor:
           type: string
           nullable: true
-          description: Opaque resume token from paging.next_cursor; null = first page.
+          description: "Opaque resume token from paging.next_cursor; null = first page. Not bound to the account that read the page before: any account resumes it."
       required:
         - post
     ScrapeLinkedinGetPostCommentsResponse:
@@ -51216,7 +51361,7 @@ components:
                     description: Public deep link to this comment.
                   replies_count:
                     type: integer
-                    description: "How many replies the comment has. A COUNT ONLY: this verb queries the post's comment list and fetches no replies, so there is no way to read them and no replies array to ask for."
+                    description: "How many replies the comment has, as a count: the row carries no replies array. Read the replies themselves with scrape_linkedin_get_comment_replies, by this row's comment_ln_id."
                   impressions_count:
                     type: integer
                     nullable: true
@@ -51279,7 +51424,7 @@ components:
               description: The resolved post target the getter ran against.
             skipped_invalid_rows:
               type: integer
-              description: Wire comments with urn=null / no decodable author skipped.
+              description: Wire comments with urn=null / no decodable author skipped; a comment written by a company page has no member id and is counted here.
           required:
             - rows
             - paging
@@ -53799,9 +53944,11 @@ components:
                   comments_count:
                     type: integer
                     nullable: true
+                    description: The comments the search result card counts, replies included as LinkedIn counts them. Null only when LinkedIn's page carries no count for the post or the executing browser runs an older plugin; 0 is a real zero.
                   reshares_count:
                     type: integer
                     nullable: true
+                    description: The reposts the search result card counts. Null only when LinkedIn's page carries no count for the post or the executing browser runs an older plugin; 0 is a real zero.
                 required:
                   - post_ln_id
                   - author_nickname
@@ -57042,6 +57189,7 @@ components:
                       - account_restricted
                       - account_restriction_rechecked
                       - account_restriction_lifted
+                      - account_mismatch
                       - proxy_replaced
                   code:
                     type: number
@@ -57802,6 +57950,7 @@ components:
                       - running_issue
                       - login_issue
                       - restricted
+                      - account_mismatch
                       - client_error_investigation
                       - support_error_investigation
                       - maintenance
@@ -62637,7 +62786,7 @@ components:
               - linkedin_conversations_counts
               - linkedin_followers_counts
               - initial_sync
-            description: "antidetect_browser carries the sender LOGIN and runtime state (browser status login_issue means signed out of LinkedIn, restricted means signed out and the public profile is gone, a LinkedIn restriction; also error_reason, logout_count, last_logout_at). The account item alone cannot answer \"is this sender signed in\": its status field is lifecycle. Health data: linkedin_account_smart_limits (budgets and holds), linkedin_account_snapshot (latest warmup score), linkedin_account_quota_hits / linkedin_account_block_log (last 50 incident rows each), *_counts (child tallies). initial_sync is the first sync of a new account, null once it is done: state (syncing | waiting_for_reads = the day's reads are used and it goes on by itself at resumes_at | waiting_for_browser = start the browser or sign in again), conversations_synced, estimated_completion_at and estimated_days_left (0 = today; both null in the first minutes and while the browser is down). A large account takes days on purpose: reading it in one go is not safe, so the platform paces it. Until it is done outbound verbs wait and the limits are provisional, set when it finishes. Say that, not that something is stuck."
+            description: "antidetect_browser carries the sender LOGIN and runtime state (browser status login_issue means signed out of LinkedIn, restricted means signed out and the public profile is gone, a LinkedIn restriction; account_mismatch means signed in as another LinkedIn member, whom error_reason names; also error_reason, logout_count, last_logout_at). The account item alone cannot answer \"is this sender signed in\": its status field is lifecycle. Health data: linkedin_account_smart_limits (budgets and holds), linkedin_account_snapshot (latest warmup score), linkedin_account_quota_hits / linkedin_account_block_log (last 50 incident rows each), *_counts (child tallies). initial_sync is the first sync of a new account, null once it is done: state (syncing | waiting_for_reads = the day's reads are used and it goes on by itself at resumes_at | waiting_for_browser = start the browser or sign in again), conversations_synced, estimated_completion_at and estimated_days_left (0 = today; both null in the first minutes and while the browser is down). A large account takes days on purpose: reading it in one go is not safe, so the platform paces it. Until it is done outbound verbs wait and the limits are provisional, set when it finishes. Say that, not that something is stuck."
           description: Relations to eager-load (see entity Includes).
         sort:
           type: object
@@ -62711,7 +62860,7 @@ components:
                       - sync_failed
                       - shared_out
                       - subscription_required
-                    description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+                    description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
                   account_share_sid:
                     type: string
                     nullable: true
@@ -63205,7 +63354,7 @@ components:
               description: Heartbeat cold for over 24h or never set. Not schedule-aware, so out-of-window quiet time also counts.
             signed_out_count:
               type: integer
-              description: Accounts whose bound live browser sits in login_issue or restricted, meaning SIGNED OUT of LinkedIn. Non-zero says senders need attention even when every item shows status "active" (that field is lifecycle, not login state). Attribute per row via include antidetect_browser.
+              description: 'Accounts whose bound live browser sits in login_issue, restricted or account_mismatch, meaning SIGNED OUT of LinkedIn (account_mismatch: signed in as another LinkedIn member instead). Non-zero says senders need attention even when every item shows status "active" (that field is lifecycle, not login state). Attribute per row via include antidetect_browser.'
             restricted_count:
               type: integer
               description: "The subset of signed_out_count whose browser sits in restricted: right after the logout the platform read the public profile from another account and LinkedIn had none for the member, so the account is restricted (or closed) and a re-login alone will not bring it back. Tell the user to sort it out with LinkedIn first."
@@ -67468,7 +67617,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -70078,7 +70227,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -70667,7 +70816,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -71276,7 +71425,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -71835,7 +71984,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -73681,6 +73830,7 @@ components:
                 - running_issue
                 - login_issue
                 - restricted
+                - account_mismatch
                 - client_error_investigation
                 - support_error_investigation
                 - maintenance
@@ -75191,7 +75341,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -75773,7 +75923,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -76774,6 +76924,7 @@ components:
                 - running_issue
                 - login_issue
                 - restricted
+                - account_mismatch
                 - client_error_investigation
                 - support_error_investigation
                 - maintenance
@@ -77457,7 +77608,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -78487,7 +78638,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true
@@ -79151,7 +79302,7 @@ components:
                 - sync_failed
                 - shared_out
                 - subscription_required
-              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'
+              description: 'Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'
             account_share_sid:
               type: string
               nullable: true

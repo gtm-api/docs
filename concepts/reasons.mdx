@@ -10,7 +10,7 @@ sentence below, so an agent branches on the reason and a person reads the messag
 refers to are in `error.context` (a `retry_after` timestamp, a `resend_available_at`, a `max_bytes`).
 
 This page is generated from the same table the backends answer from (one catalog per service, checked in CI so no
-reason is thrown without a sentence). 351 reasons across 4 services.
+reason is thrown without a sentence). 352 reasons across 4 services.
 
 | Reason | What it means | Service |
 |---|---|---|
@@ -20,6 +20,7 @@ reason is thrown without a sentence). 351 reasons across 4 services.
 | `account_bound_other_team` | **linkedin:** This LinkedIn member is already connected in another workspace; one member lives in one workspace at a time.<br/>**email:** This mailbox is already connected in another workspace. | linkedin, email |
 | `account_currently_shared` | This account is shared out right now; recall the share before transferring it. | id |
 | `account_erasure_pending` | This account is deactivated and waiting for erasure; use the cancel link in the deactivation email to sign in again. | id |
+| `account_has_browser` | This LinkedIn account still has its browser, so it is deleted with that browser: delete the browser (antidetect_browser_sid in the context), which stops the session and takes the account with it. | linkedin |
 | `account_has_queued_sends` | This mailbox has mail queued to go out on its current email server; it moves once the queue is empty (or the queued messages are cancelled). | email |
 | `account_missing_ln_id` | The LinkedIn account behind this call has no profile URN of its own yet, so it cannot address the wire; wait for its initial sync to finish (linkedin_accounts.ln_id fills on the first profile read). | linkedin |
 | `account_moving` | This mailbox is being moved to another email server; it sends again, and can be changed or deleted, once the move has finished. | email |
