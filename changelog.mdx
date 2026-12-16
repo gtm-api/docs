@@ -3,6 +3,11 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-12-16" description="Choose who a Recruiter InMail is for">
+  Use `inmail_intent` on `send_linkedin_recruiter_message` to [choose who you're hiring for](/kb/recruiter#who-you-are-hiring-for).
+  Otherwise the active Recruiter contract sets the default.
+</Update>
+
 <Update label="2026-12-15" description="A browser signed in as someone else, deleting an account without a browser, late unsubscribes">
   **A browser signed in as another LinkedIn member is caught at its start.** The browser goes to the new status
   `account_mismatch` instead of `running` and is powered off, so nothing is read or sent under the wrong name. The owner

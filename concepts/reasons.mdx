@@ -10,7 +10,7 @@ sentence below, so an agent branches on the reason and a person reads the messag
 refers to are in `error.context` (a `retry_after` timestamp, a `resend_available_at`, a `max_bytes`).
 
 This page is generated from the same table the backends answer from (one catalog per service, checked in CI so no
-reason is thrown without a sentence). 352 reasons across 4 services.
+reason is thrown without a sentence). 353 reasons across 4 services.
 
 | Reason | What it means | Service |
 |---|---|---|
@@ -177,6 +177,7 @@ reason is thrown without a sentence). 352 reasons across 4 services.
 | `infrastructure_maintenance` | The automation fleet is in maintenance; browsers cannot be started until it ends. | linkedin |
 | `infrastructure_unavailable` | The automation infrastructure did not answer; retry in a minute. | linkedin |
 | `initial_sync_pending` | The account's initial sync has not finished; the latest-* reads work once it has. | linkedin |
+| `inmail_intent_not_supported_in_thread` | Set inmail_intent only when opening a Recruiter thread. Omit it when replying. | linkedin |
 | `inmail_requires_premium` | InMail needs a Premium LinkedIn account and this one is not Premium; send a regular message, or send from a Premium account. | linkedin |
 | `invalid_attachment` | An attachment's content_base64 is not valid base64 (context.detail names the file); encode the file's bytes as base64 and send again. | email |
 | `invalid_base64` | _the field_ is not valid base64; encode the file bytes as standard or url-safe base64 without a data: prefix. | linkedin |

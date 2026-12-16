@@ -53,6 +53,12 @@ Sometimes LinkedIn puts a page in front of Recruiter that the seat holder has to
 
 **The account is not restricted, and the Recruiter session has not ended.** Every Recruiter call answers `409 recruiter_acknowledgement_required`, the account's `recruiter_status` turns `signed_out` with the webhook reason `acknowledgement_required`, and the person who connected the account gets one email that says so. The fix is the same button: open the account's page, press **Sign in to Recruiter**, and confirm the page LinkedIn shows inside the cloud browser. The platform re-reads the seat and the status goes back to `active`. A retry before that gets the same answer, so tell the user instead of looping. If you do not know why the page appeared, your company's Recruiter admin set it on the contract.
 
+## Who you are hiring for
+
+On a new thread, set `inmail_intent` to `HIRE_FOR_OWN_COMPANY` for your team or `HIRE_FOR_CLIENT` for a client.
+If omitted, agency seats and seats without a contract type default to client hiring. Other seats default
+to your own team. If the seat lookup fails, the message stays unsent. Omit this field on replies.
+
 ## InMail credits
 
 Recruiter InMails come out of the contract's own pool, which LinkedIn keeps apart from the Sales Navigator seat's grant and from the Premium plan's balance. The account carries it as `recruiter_inmail_credits`, what Recruiter's Usage Overview shows as InMail credits. The premium check reads it for an `active` seat as part of its `inmail_credits` step, every 6 hours in the background or on demand with `check_linkedin_account_premium_subscription` and `checks: ["inmail_credits"]`. Null means the platform has not read it yet, never zero.

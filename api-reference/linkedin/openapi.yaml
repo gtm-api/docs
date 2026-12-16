@@ -69164,6 +69164,12 @@ components:
           minLength: 1
           maxLength: 1900
           description: "InMail body; 1..1900 chars, \\n line breaks. Sent verbatim: the platform renders no merge fields, a {{first_name}} goes out as those braces."
+        inmail_intent:
+          type: string
+          enum:
+            - HIRE_FOR_OWN_COMPANY
+            - HIRE_FOR_CLIENT
+          description: New threads only. Use HIRE_FOR_OWN_COMPANY for your team or HIRE_FOR_CLIENT for a client. Omit to infer from the active Recruiter contract. Replies reject this field.
         attributes:
           type: array
           items:
