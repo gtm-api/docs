@@ -158,6 +158,11 @@ day**, and it drops back to 1000 the moment onboarding completes. A first-time b
 completion whatever hours are configured; only recurring syncs wait for the window: an inbox
 sync spends that budget and nothing else.
 
+A large inbox takes several days. One day's 3000 calls cover about 2,900 conversations, newest first;
+then the run shows `wait_reason: "limit:held"` and goes on by itself at the account's next midnight.
+To follow it, read the account with `include: ["initial_sync"]`: it returns the state, the
+conversations synced so far, when the reads open again and an estimated end.
+
 ## How often each surface re-syncs
 
 | Surface | Default interval | Shortest interval |
@@ -268,7 +273,9 @@ newer than stored means the thread is already flagged and the next run drains it
    and a head refresh of one thread never waits for the inbox sync.
 3. **The sync budget is spent or held.** The run shows a `wait_reason` starting with `limit:`
    (`limit:daily_saturation`, `limit:held`, `limit:linkedin_quota_hit`, `limit:delay_not_elapsed`).
-   Raise the Self account sync limit on **Smart Limits** with reset hold to resume them all now.
+   The run goes on by itself at the account's next midnight. To resume it now, raise the Self
+   account sync limit on **Smart Limits** with reset hold. That does not work during the first sync,
+   where 3000 calls a day is already the ceiling.
 4. **The browser is down or logged out.** Sync verbs still enqueue and hand back a
    `sync_run_sid`; the run then parks with a `browser:` `wait_reason` and retries roughly 30
    minutes out, while a head refresh answers `503 service_unavailable`. Budget parks wake on a
