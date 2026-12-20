@@ -3,6 +3,27 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-12-20" description="Company page messages, lost Recruiter contracts, mail in any charset, a reason when you cancel">
+  **A message to a company page reaches the company you named.** `start_linkedin_company_conversation` opens a
+  conversation only in a mailbox LinkedIn confirms as that company's. When LinkedIn does not say whose mailbox an existing
+  conversation is, the call answers `503` with `company_mailbox_owner_unavailable`; when a repeated request matches a
+  conversation with another page, `422` with `company_conversation_mismatch`. Nothing is sent in either case. See
+  [send a message to a company page](/kb/inbox-and-message-sync#send-a-message-to-a-company-page).
+
+  **A lost Recruiter contract comes back by itself.** When Recruiter drops the contract an account works in, the platform
+  picks the saved one again, checks the seat and retries the call once. A message whose outcome is unknown is never repeated.
+
+  **A browser left without a proxy recovers.** If a country had no spare proxy when one failed, its browsers move to a new
+  one as soon as it is verified there. A browser you stopped stays stopped.
+
+  **Mail in any charset keeps its text.** A message in an older charset, Hebrew or Arabic for example, used to arrive
+  without a body. Its text is now readable, and a bounce report in such a charset is recorded as a bounce. A folder you
+  delete in a Microsoft mailbox no longer holds up the mailbox's sync.
+
+  **Say why you cancel.** `POST /api/billing-subscriptions/{sid}/cancel` takes an optional `reason_key` and, beside it, an
+  `explanation` of up to 1,000 characters. See [billing and plans](/kb/billing-and-plans).
+</Update>
+
 <Update label="2026-12-16" description="Choose who a Recruiter InMail is for">
   Use `inmail_intent` on `send_linkedin_recruiter_message` to [choose who you're hiring for](/kb/recruiter#who-you-are-hiring-for).
   Otherwise the active Recruiter contract sets the default.

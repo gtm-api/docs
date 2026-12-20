@@ -1137,6 +1137,12 @@ paths:
             maxLength: 18
             pattern: ^bl_sb_
             description: Billing subscription sid (bl_sb_…).
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelBillingSubscriptionRequest"
       responses:
         "200":
           description: "`action` success envelope."
@@ -4834,6 +4840,30 @@ components:
         - item
         - result
         - meta
+    CancelBillingSubscriptionRequest:
+      type: object
+      description: Request body of `cancel_billing_subscription`.
+      properties:
+        reason_key:
+          type: string
+          nullable: true
+          enum:
+            - not_using_enough
+            - project_ended
+            - switching_workspace
+            - just_testing
+            - too_expensive
+            - another_tool
+            - missing_feature
+            - product_issues
+            - linkedin_issues
+            - other
+          description: Why the customer cancels, one of the ten answers of the app. Pass what the person said; leave it out when they gave no reason.
+        explanation:
+          type: string
+          nullable: true
+          maxLength: 1000
+          description: The reason in the customer's own words, up to 1000 characters. Needs reason_key.
     CancelBillingSubscriptionResponse:
       type: object
       properties:

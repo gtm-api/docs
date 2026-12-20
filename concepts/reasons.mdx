@@ -10,7 +10,7 @@ sentence below, so an agent branches on the reason and a person reads the messag
 refers to are in `error.context` (a `retry_after` timestamp, a `resend_available_at`, a `max_bytes`).
 
 This page is generated from the same table the backends answer from (one catalog per service, checked in CI so no
-reason is thrown without a sentence). 353 reasons across 4 services.
+reason is thrown without a sentence). 356 reasons across 4 services.
 
 | Reason | What it means | Service |
 |---|---|---|
@@ -86,7 +86,9 @@ reason is thrown without a sentence). 353 reasons across 4 services.
 | `commit_in_progress` | This commit_token is being committed by another request right now; wait a moment and send the same commit again, it answers the run that request created. | orchestration |
 | `commit_token_expired` | commit_token has expired; run the preview again and commit with the new token. | orchestration |
 | `company_anchor_not_numeric` | source_input.anchor_company_ln_id must be the numeric LinkedIn company id, not a slug or a URL. | linkedin |
+| `company_conversation_mismatch` | An earlier send matches this one, but its conversation belongs to another company page than _the field_ names, so nothing is sent. Pass the numeric LinkedIn id of the company you mean, with a new client_reference. | linkedin |
 | `company_follow_invite_rejected` | LinkedIn refused at least one invitation of this batch and the wire does not say which; check that this account administers the company page (LinkedIn offers it the Invite connections button on the page's admin dashboard), that every member is a 1st-degree connection it may still invite, and that the page has invitation credits left, then send the refused members again. | linkedin |
+| `company_mailbox_owner_unavailable` | LinkedIn did not say which company owns the page mailbox of this conversation, so its recipient cannot be confirmed and nothing is sent. Repeat the same request later. | linkedin |
 | `concurrent_send_in_flight` | An earlier attempt of this send, or another send to the same place, is in the browser, in doubt or already went out (context.send_outcome says which, context.activity_log_sid or blocking_activity_log_sid names it), so nothing was sent now. Repeat the same request after retry_after, or ask check-sent about the attempt the context names. | linkedin |
 | `confirmation_count_mismatch` | confirmation_count does not match the number of accounts the filter matched; re-read the count and confirm again. | id |
 | `confirmed_sent_contradicts` | The attempt confirmed_sent names was proved not sent, so the word is not taken and nothing was sent now. Look on LinkedIn again: if it is there, do not send it again; if it is not, repeat the request without confirmed_sent. | linkedin |
@@ -223,7 +225,8 @@ reason is thrown without a sentence). 353 reasons across 4 services.
 | `move_oauth_app_missing` | The sign-in application this mailbox uses (context.email_oauth_app_sid) is not registered on the target server; register it there, or reconnect the mailbox through the platform application, then move it. Between two workspaces the receiving one must hold its own registration of the same application (the same provider and client id). | email |
 | `move_row_invalid` | The move bundle's row of this mailbox is not one this server can store; the mailbox was not taken and stays where it was. | email |
 | `move_target_holds_mailbox` | The receiving workspace already holds this mailbox under another sid (the same address or the same provider account); it was not moved in a second time. | email |
-| `move_target_row_conflict` | A mailbox with this sid already exists on the target server and is not the one being moved (deleted, another workspace's, or a copy that still waits for the end of the move that took the mailbox away from this server). | email |
+| `move_target_row_conflict` | A mailbox with this sid already exists on the target server and is not the one being moved (deleted by a person, another workspace's, or a copy that still waits for the end of the move that took the mailbox away from this server). | email |
+| `move_target_unread` | The identity service did not say which server the moved mailboxes are on now, so nothing was deleted here; ask again in a minute. | email |
 | `no_automation_server_available` | No automation server has capacity for a new browser right now; retry later. | linkedin |
 | `no_canary_available` | No canary account is available to run the check right now; retry later. | linkedin |
 | `no_default_team` | This user belongs to no workspace yet; create one or accept an invitation first. | id |

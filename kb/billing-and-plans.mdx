@@ -215,6 +215,10 @@ on the same subscription. Add-ons charge prorated immediately; removing one take
 at the next period. None of these apply to Sandbox workspaces, which have no payment
 provider subscription behind them.
 
+`cancel` takes an optional `reason_key`, one of `not_using_enough`, `project_ended`, `switching_workspace`,
+`just_testing`, `too_expensive`, `another_tool`, `missing_feature`, `product_issues`, `linkedin_issues` and `other`, and
+an `explanation` of up to 1,000 characters in your own words. An `explanation` needs its `reason_key`.
+
 ## Related
 
 - [Smart limits and warmup](/kb/smart-limits-and-warmup)
