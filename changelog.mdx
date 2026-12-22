@@ -3,6 +3,13 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-12-22" description="Identify sponsored LinkedIn conversations and check text replies">
+  Conversation reads and search filters now expose `is_sponsored` and `can_reply` in REST and MCP.
+  Skip text replies when `can_reply` is false. Either field can be null until LinkedIn reports it.
+  The conversation created and message received, sent and deleted webhooks carry both fields.
+  See [check for ads and text replies](/kb/inbox-and-message-sync#check-for-ads-and-text-replies).
+</Update>
+
 <Update label="2026-12-22" description="Link previews in LinkedIn posts">
   `create_linkedin_post` now requests a card for the first HTTP or HTTPS link
   by default. Set `link_preview` to `false` to keep the link without a card.
