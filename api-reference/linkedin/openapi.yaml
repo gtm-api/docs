@@ -13842,7 +13842,8 @@ components:
           properties:
             comment_urn:
               type: string
-              description: The created comment ref.
+              nullable: true
+              description: The created comment URN, or null if LinkedIn returned no identifier.
             activity_log:
               type: object
               properties: {}
@@ -14062,6 +14063,9 @@ components:
               - start
               - length
           description: Mentions of members (profile_id) and company pages (company_id, 2026-10-29) as READY POSITIONS over text (2026-08-21) - unlike create_linkedin_comment's {profile_id, name} search pairs. Each entry names exactly one of the two ids. Require non-blank text.
+        link_preview:
+          type: boolean
+          description: Attach a card for the first HTTP or HTTPS link in the post. Defaults to true. Set false to skip the card. Images, video and PDF attachments take priority. If LinkedIn cannot provide a card, the post keeps its text.
         brand_partnership:
           type: boolean
           description: true adds LinkedIn's "Brand partnership" label (paid endorsement). false and absent both send nothing - the wire's own shape.

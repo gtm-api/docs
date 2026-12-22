@@ -3,6 +3,13 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-12-22" description="Link previews in LinkedIn posts">
+  `create_linkedin_post` now requests a card for the first HTTP or HTTPS link
+  by default. Set `link_preview` to `false` to keep the link without a card.
+  Images, videos and PDFs take priority. If LinkedIn has no card, the post
+  still goes out with your text.
+</Update>
+
 <Update label="2026-12-22" description="Automatic link cards in LinkedIn comments">
   Comments and replies now request a card for the first HTTP or HTTPS link
   by default. If LinkedIn has no card, your text still goes out. Set
