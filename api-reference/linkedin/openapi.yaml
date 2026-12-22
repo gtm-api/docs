@@ -13767,6 +13767,9 @@ components:
           minLength: 1
           maxLength: 1250
           description: The comment body (caller-supplied, no templates or AI in-app).
+        link_preview:
+          type: boolean
+          description: Attach a card for the first HTTP or HTTPS link in the comment or reply. Defaults to true. Set false to skip the card. If LinkedIn cannot provide a card, the text still goes out. Omit this field in mass-action steps.
         parent_comment_urn:
           type: string
           nullable: true
