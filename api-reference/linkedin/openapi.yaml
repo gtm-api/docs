@@ -1050,7 +1050,7 @@ paths:
       operationId: get_linkedin_account_activity_log_metrics
       summary: LinkedIn account activity-log metrics
       description: |-
-        Period-bound aggregates over a filtered activity-log set (avg plugin duration, avg pending age) plus the counts block and an optional group_by axis (action_type | status | linkedin_account_sid). Use for: "what was done today/this week grouped by action_type", at-a-glance fail rate (group_by status). Guardrail (high-write table): period {from,to} is REQUIRED and filter must include linkedin_account_sid.eq/.in. Unbounded scans are rejected; window may not exceed 90 days. The filter here is NARROWER than search: linkedin_account_sid and status are the only axes the aggregation applies. Slice any other dimension with group_by, or use search.
+        Period-bound aggregates over a filtered activity-log set (avg plugin duration, avg pending age) plus the counts block and an optional group_by axis (action_type | status | linkedin_account_sid). Use for: "what was done today/this week grouped by action_type", at-a-glance fail rate (group_by status). Guardrail (high-write table): period {from,to} is REQUIRED and filter must name the account (linkedin_account_sid, eq or in). Unbounded scans are rejected; window may not exceed 90 days. The filter here is NARROWER than search: linkedin_account_sid and status are the only axes the aggregation applies. Slice any other dimension with group_by, or use search.
 
         Contract:
         - MCP tool `get_linkedin_account_activity_log_metrics`, registry package `mcp.linkedin/linkedin_account_activity_log`, mount `linkedin.account-monitor`.
@@ -1218,7 +1218,7 @@ paths:
       operationId: search_linkedin_account_smart_limits
       summary: Search LinkedIn account smart limits
       description: |-
-        List per-limit_type policy rows (15 public buckets per account: send_connection_requests, send_messages, send_inmails, scraping, enrichment, …) with filters, sorting, cursor pages and counts. Whether the warmup governs a row is the ACCOUNT's smart_limits_enabled, not a row field. Use for: "which limits are held / blocked by LinkedIn" (status filter; held = the daily budget is spent), "can account X still send InMails today" (linkedin_account_sid + limit_type: status, daily_limit − done_today_count). Rows carry recommended_daily_limit / recommended_delay_in_seconds (the platform's numbers for THIS account) and risk_level (none | elevated | ban_likely) of the values set. During an account's initial sync its rows are provisional (set when it ends) and self_account_sync is the platform's raised read budget: held = the sync goes on by itself at hold_till, never lower it. Single row = search(filter:{linkedin_account_sid, limit_type}, page_size:1). No q. include[]: linkedin_account, linkedin_account_quota_hits.
+        List per-limit_type policy rows (15 public buckets per account: send_connection_requests, send_messages, send_inmails, scraping, enrichment, …) with filters, sorting, cursor pages and counts. Whether the warmup governs a row is the ACCOUNT's smart_limits_enabled, not a row field. Use for: "which limits are held / blocked by LinkedIn" (status filter; held = the daily budget is spent), "can account X still send InMails today" (linkedin_account_sid + limit_type: status, daily_limit − done_today_count). Rows carry recommended_daily_limit / recommended_delay_in_seconds (the platform's numbers for THIS account) and risk_level (none | elevated | ban_likely) of the values set. During an account's initial sync its rows are provisional (set when it ends) and self_account_sync is the platform's raised read budget: held = the sync goes on by itself at hold_till, never lower it. One row: filter by linkedin_account_sid and limit_type together. No q. include[]: linkedin_account, linkedin_account_quota_hits.
 
         Contract:
         - MCP tool `search_linkedin_account_smart_limits`, registry package `mcp.linkedin/linkedin_account_smart_limits`, mount `linkedin.accounts`.
@@ -3791,7 +3791,7 @@ paths:
       operationId: search_linkedin_auto_scrapes
       summary: Search LinkedIn auto-scrapes
       description: |-
-        List the team's collectors: saved jobs that paginate one LinkedIn or Sales Navigator list surface on a cadence and file deduped leads. Use for: which collectors are live or paused and why (status, paused_reason), what a given account collects (linkedin_account_sid), which ones feed outreach (mass_action_sid, is_null:true = collect-only), what runs next (sort next_run_at asc), and which produce (total_new_results). NOT for the leads themselves (search_linkedin_auto_scrape_results) or for one execution (search_linkedin_auto_scrape_runs). q: substring of the title, the ln_as_ sid or the pasted source URL (not the executor name or the mass-action title). include: linkedin_account (the executor row) and last_run (the newest run, the only place an in-flight run shows up). Sort: created_at (default desc) | updated_at | next_run_at | last_run_at | total_new_results. page_size:0 returns the count alone.
+        List the team's collectors: saved jobs that paginate one LinkedIn or Sales Navigator list surface on a cadence and file deduped leads. Use for: which collectors are live or paused and why (status, paused_reason), what a given account collects (linkedin_account_sid), which ones feed outreach (mass_action_sid, is_null:true = collect-only), what runs next (sort next_run_at asc), and which produce (total_new_results). NOT for the leads themselves (search_linkedin_auto_scrape_results) or for one execution (search_linkedin_auto_scrape_runs). q: substring of the title, the ln_as_ sid or the pasted source URL (not the executor name or the mass-action title). include[]: linkedin_account (the executor row) and last_run (the newest run, the only place an in-flight run shows up). Sort: created_at (default desc) | updated_at | next_run_at | last_run_at | total_new_results. page_size:0 returns the count alone.
 
         Contract:
         - MCP tool `search_linkedin_auto_scrapes`, registry package `mcp.linkedin/linkedin_auto_scrapes`, mount `linkedin.auto-scrapes`.
@@ -3833,7 +3833,7 @@ paths:
       operationId: get_linkedin_auto_scrape
       summary: Get LinkedIn auto-scrape
       description: |-
-        Fetch one collector by sid: status and paused_reason, next_run_at and last_run_at, runs_count and total_new_results, and mass_action_sid (null = collect-only). include: linkedin_account (the executor row), last_run (the newest run, null when the job has never run). Executions and leads are separate reads: search_linkedin_auto_scrape_runs and search_linkedin_auto_scrape_results.
+        Fetch one collector by sid: status and paused_reason, next_run_at and last_run_at, runs_count and total_new_results, and mass_action_sid (null = collect-only). include[]: linkedin_account (the executor row), last_run (the newest run, null when the job has never run). Executions and leads are separate reads: search_linkedin_auto_scrape_runs and search_linkedin_auto_scrape_results.
 
         Contract:
         - MCP tool `get_linkedin_auto_scrape`, registry package `mcp.linkedin/linkedin_auto_scrapes`, mount `linkedin.auto-scrapes`.
@@ -4658,7 +4658,7 @@ paths:
       operationId: search_linkedin_connection_requests
       summary: Search connection requests
       description: |-
-        List outbound LinkedIn connection requests (invitations we sent) with filters, sorting, cursor pagination and filter.q, a LIKE (substring) over the note. Pending rows have removal_kind IS NULL; terminal rows are accepted / withdrawn / expired (deleted_at set). include[] can eager-load linkedin_account.
+        List outbound LinkedIn connection requests (invitations we sent). Without a filter: the pending ones. The accepted / withdrawn / expired ones are soft-deleted rows, so ask for them with deleted_at beside the kind: filter {"deleted_at": {"is_null": false}, "removal_kind": {"eq": "accepted"}}. Filters by account, person, client_reference and dates; sorting and cursor pagination; no text search. include[] can eager-load linkedin_account.
 
         Contract:
         - MCP tool `search_linkedin_connection_requests`, registry package `mcp.linkedin/linkedin_connection_requests`, mount `linkedin.network`.
@@ -4833,7 +4833,7 @@ paths:
       operationId: check_linkedin_connection_degree
       summary: Check connection degree
       description: |-
-        Probe one contact's current connection degree (1st / 2nd / 3rd / 4_plus) from a managed account, and actualize a stale stored row: a live connection whose degree is no longer 1st is soft-deleted (removal_kind=removed) in the same call. When the degree is 1st, result.connected_at is the moment the two connected as LinkedIn states it (ISO 8601; null for any other degree). This is THE read for relationship facts: the degree and the connection date are facts about one account and one member, so they are answered here, by the account you name and never by a shared pool. A target_not_found refusal from get-lite-profile leaves the connection intact. Read error.context.exceptionClass when available. Supply exactly one target identifier.
+        Probe one contact's current connection degree (1st / 2nd / 3rd / 4_plus) from a managed account, and actualize a stale stored row: a live connection whose degree is no longer 1st is soft-deleted (removal_kind=removed) in the same call. When the degree is 1st, result.connected_at is the moment the two connected as LinkedIn states it (ISO 8601; null for any other degree). This is THE read for relationship facts: the degree and the connection date are facts about one account and one member, so they are answered here, by the account you name and never by a shared pool. A target_not_found refusal from get-lite-profile leaves the connection intact. Read error.context.exceptionClass when available. The person goes in target, by any one identifier.
 
         Contract:
         - MCP tool `check_linkedin_connection_degree`, registry package `mcp.linkedin/linkedin_connections`, mount `linkedin.network`.
@@ -5313,7 +5313,7 @@ paths:
       operationId: search_linkedin_conversations
       summary: Search LinkedIn conversations
       description: |-
-        Search stored LinkedIn, Sales Navigator and Recruiter threads. Filter by account, contact IDs, messenger_type, event count or activity and sync times. Use filter.can_reply.eq=true for known text replies and filter.is_sponsored.eq=false to exclude ads and unknowns in the regular inbox. For a LinkedIn thread ID (2-...==), use filter.conversation_hash.eq. The q field only searches nicknames. Supports sorting, cursor pagination and include[] for the parent account and last 50 messages. Live rows by default. Set page_size to 0 for a count.
+        Search stored LinkedIn, Sales Navigator and Recruiter threads. Filter by account, contact IDs, messenger_type, event count or activity and sync times. Use filter {"can_reply": {"eq": true}} for known text replies and filter {"is_sponsored": {"eq": false}} to exclude ads and unknowns in the regular inbox. For a LinkedIn thread ID (2-...==), use filter {"conversation_hash": {"eq": "<hash>"}}. The q field only searches nicknames. Supports sorting, cursor pagination and include[] for the parent account and last 50 messages. Live rows by default. Set page_size to 0 for a count.
 
         Contract:
         - MCP tool `search_linkedin_conversations`, registry package `mcp.linkedin/linkedin_conversations`, mount `linkedin.messaging`.
@@ -65533,7 +65533,7 @@ components:
                 is_null:
                   type: boolean
               additionalProperties: false
-              description: is_null:true = pending; eq to split accepted / withdrawn / expired.
+              description: eq to split accepted / withdrawn / expired, with deleted_at is_null:false beside it; is_null:true = pending.
             sent_at:
               type: object
               properties:

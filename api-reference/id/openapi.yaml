@@ -373,7 +373,7 @@ paths:
       operationId: search_api_keys
       summary: Search API keys
       description: |-
-        List the team's API keys for an access audit: which keys exist, what each can do (permissions), their status, when each was last_used_at and when each expires. Filter by status for live vs dead keys, by last_used_at.lt for stale keys to revoke at offboarding, or by expires_at for keys expiring soon. The secret is never returned (only token_prefix + token_last4). include:["metrics"] attaches per-key counts; page_size:0 returns counts only.
+        List the team's API keys for an access audit: which keys exist, what each can do (permissions), their status, when each was last_used_at and when each expires. Filter by status for live vs dead keys, by last_used_at (lt a date) for stale keys to revoke at offboarding, or by expires_at for keys expiring soon. The secret is never returned (only token_prefix + token_last4). include:["metrics"] attaches per-key counts; page_size:0 returns counts only.
 
         Contract:
         - MCP tool `search_api_keys`, registry package `mcp.id/api_keys`, mount `id.access`.
@@ -2677,7 +2677,7 @@ paths:
       operationId: search_oauth_clients
       summary: Search OAuth clients
       description: |-
-        List registered OAuth applications for the caller's team (plus platform clients when team_sid.is_null). Filter by status, client_id, registration_kind, is_confidential; include:["active_sessions"] to see the agents connected through each app (requires sessions.view). No full-text: filter by name / client_id. page_size:0 returns counts only.
+        List registered OAuth applications for the caller's team (plus platform clients when team_sid is_null:true). Filter by status, client_id, registration_kind, is_confidential; include:["active_sessions"] to see the agents connected through each app (requires sessions.view). No full-text: filter by name / client_id. page_size:0 returns counts only.
 
         Contract:
         - REST only: no MCP tool serves this route (registry package `mcp.id/oauth_clients`, surface api).
@@ -3512,7 +3512,7 @@ paths:
       operationId: search_team_members
       summary: Search team members
       description: |-
-        List members and pending invites in the caller's team: render the Members tab, find pending invites (filter.user_sid.is_null or filter.status.eq="invited"), or look up a member by email (q). include:["user"] hydrates the resolved profile (absent for pending invites). Returns a counts block. page_size:0 returns counts only.
+        List members and pending invites in the caller's team: render the Members tab, find pending invites (filter {"status": {"eq": "invited"}}), or look up a member by email (q). include:["user"] hydrates the resolved profile (absent for pending invites). Returns a counts block. page_size:0 returns counts only.
 
         Contract:
         - MCP tool `search_team_members`, registry package `mcp.id/team_members`, mount `id.identity`.
@@ -3777,7 +3777,7 @@ paths:
       operationId: search_teams
       summary: Search teams
       description: |-
-        List the caller's teams ("my workspaces"): teams they are a member of, plus teams they own. Filter by status to find suspended workspaces, or by subscription_sid.is_null for teams with no capacity. q does an infix match on name. include[] hydrates subscription / owner / member counts. Returns a counts block. page_size:0 returns counts only.
+        List the caller's teams ("my workspaces"): teams they are a member of, plus teams they own. Filter by status to find suspended workspaces, or by subscription_sid is_null:true for teams with no capacity. q does an infix match on name. include[] hydrates subscription / owner / member counts. Returns a counts block. page_size:0 returns counts only.
 
         Contract:
         - MCP tool `search_teams`, registry package `mcp.id/teams`, mount `id.identity`.

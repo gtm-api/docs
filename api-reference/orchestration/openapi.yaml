@@ -135,7 +135,7 @@ paths:
       description: |-
         Commit a previewed plan into a running bulk dispatch. Requires the commit_token from preview_mass_action over EXACTLY these inputs: the server re-derives the HMAC, so an edited plan, a changed scope or a different caller is 422 invalid_commit_token, and a token older than 15 minutes is 422 commit_token_expired. Re-preview in either case.
 
-        Re-runs the preview validation, inserts the run and its items and starts dispatching. Always asynchronous: the returned sid is the monitoring handle (get_mass_action with include=metrics, get_mass_actions_metrics, or the mass-actions.settled / .paused webhooks).
+        Re-runs the preview validation, inserts the run and its items and starts dispatching. Always asynchronous: the returned sid is the monitoring handle (get_mass_action with include: ["metrics"], get_mass_actions_metrics, or the mass-actions.settled / .paused webhooks).
 
         With canary_mode=first_item only item 1 runs until it succeeds; a canary failure pauses the run with paused_reason=canary_failed (retry the item and resume, release the gate, or delete; left for 7 days it settles itself). A sender's spent daily budget pauses the run with limit_reached and hold_till at the budget's reset, and it resumes by itself. A none-scope run starts empty until leads are appended.
 
@@ -265,7 +265,7 @@ paths:
       operationId: search_mass_actions
       summary: Search mass-actions
       description: |-
-        List the team's bulk runs with filter, sort and cursor pagination. Filter by title (eq / in, or q to search it), status (active / paused), paused_reason, target_entity, canary_satisfied_at (is_null:true = the canary gate is still closed), or the created / updated / started / settled time ranges. status is a CONTROL axis, not an outcome: to learn how a run went call get_mass_actions_metrics or get_mass_action with include=metrics. Stopped runs are excluded unless deleted_at is filtered explicitly. page_size:0 returns the count alone. Refused with 403 account_slice_not_served for a key or member limited to selected accounts.
+        List the team's bulk runs with filter, sort and cursor pagination. Filter by title (eq / in, or q to search it), status (active / paused), paused_reason, target_entity, canary_satisfied_at (is_null:true = the canary gate is still closed), or the created / updated / started / settled time ranges. status is a CONTROL axis, not an outcome: to learn how a run went call get_mass_actions_metrics or get_mass_action with include: ["metrics"]. Stopped runs are excluded unless deleted_at is filtered explicitly. page_size:0 returns the count alone. Refused with 403 account_slice_not_served for a key or member limited to selected accounts.
 
         Contract:
         - MCP tool `search_mass_actions`, registry package `mcp.orchestration/mass_actions`, mount `orchestration.mass_actions`.
@@ -307,7 +307,7 @@ paths:
       operationId: get_mass_action
       summary: Get mass-action
       description: |-
-        Fetch one bulk run by sid: the plan that runs, status / paused_reason / hold_till, the canary gate and settled_at. include=metrics adds the item breakdown, which is where outcome lives.
+        Fetch one bulk run by sid: the plan that runs, status / paused_reason / hold_till, the canary gate and settled_at. include: ["metrics"] adds the item breakdown, which is where outcome lives.
 
         Contract:
         - MCP tool `get_mass_action`, registry package `mcp.orchestration/mass_actions`, mount `orchestration.mass_actions`.
@@ -656,7 +656,7 @@ paths:
       operationId: search_webhook_logs
       summary: Search webhook logs
       description: |-
-        List webhook delivery rows for the caller's team with filter, sort, include and group-counts. Deliveries from every producer service (LinkedIn, email, …) land in this one log; filter per webhook, per account_sid, per source_service, per event type, per HTTP code or status; include=webhook. Returns a counts block (groups by status / event_type / response_code / webhook_sid / account_sid). Use for delivery auditing and integrator-outage debugging. Period-bound success rates are the metrics route of the REST API (no MCP tool since 2026-11-06); single-row lookup is a filter on sid. Refused with 403 account_slice_not_served for a key or member limited to selected accounts.
+        List webhook delivery rows for the caller's team with filter, sort, include and group-counts. Deliveries from every producer service (LinkedIn, email, …) land in this one log; filter per webhook, per account_sid, per source_service, per event type, per HTTP code or status; include: ["webhook"] for the subscription. Returns a counts block (groups by status / event_type / response_code / webhook_sid / account_sid). Use for delivery auditing and integrator-outage debugging. Period-bound success rates are the metrics route of the REST API (no MCP tool since 2026-11-06); single-row lookup is a filter on sid. Refused with 403 account_slice_not_served for a key or member limited to selected accounts.
 
         Contract:
         - MCP tool `search_webhook_logs`, registry package `mcp.orchestration/webhook_logs`, mount `orchestration.webhooks`.
@@ -846,7 +846,7 @@ paths:
       operationId: search_webhooks
       summary: Search webhooks
       description: |-
-        List webhook subscriptions owned by the caller's team with filter, sort and cursor pagination. Filter by status, subscribed event types (events.contains / contains_any), account narrowing or name; include=latest_webhook_logs for the recent-delivery view. secret is masked (null) on every read. Use this to find a webhook sid before calling webhook-scoped tools. Refused with 403 account_slice_not_served for a key or member limited to selected accounts.
+        List webhook subscriptions owned by the caller's team with filter, sort and cursor pagination. Filter by status, subscribed event type (events eq, or in for any of several), account narrowing or name; include: ["latest_webhook_logs"] for the recent-delivery view. secret is masked (null) on every read. Use this to find a webhook sid before calling webhook-scoped tools. Refused with 403 account_slice_not_served for a key or member limited to selected accounts.
 
         Contract:
         - MCP tool `search_webhooks`, registry package `mcp.orchestration/webhooks`, mount `orchestration.webhooks`.
@@ -888,7 +888,7 @@ paths:
       operationId: get_webhook
       summary: Get webhook
       description: |-
-        Fetch a single webhook by sid. Use include=latest_webhook_logs for the recent delivery view. secret is masked (null) on reads.
+        Fetch a single webhook by sid. Use include: ["latest_webhook_logs"] for the recent delivery view. secret is masked (null) on reads.
 
         Contract:
         - MCP tool `get_webhook`, registry package `mcp.orchestration/webhooks`, mount `orchestration.webhooks`.

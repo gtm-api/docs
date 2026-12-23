@@ -3,6 +3,20 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-12-23" description="MCP: read a tool's arguments before the first call, plain values in filters">
+  **Read what a tool takes before you call it.** On `https://mcp.gtm-api.com/mcp`, `get_toolset_tools` with
+  `verbose: true` shows the arguments of each tool on one line: every filter field with its operators, the allowed
+  values, the bounds. A refused call answers with the same line.
+
+  **Plain values in filters.** The MCP server now takes `{"filter": {"status": "running"}}` for
+  `{"status": {"eq": "running"}}`, the [shorthand](/concepts/pagination-and-filtering#filtering) the REST API has, and
+  `null` for an optional parameter as leaving it out. On an update `null` can be a value, so there it is refused as
+  before.
+
+  **A misplaced parameter is not lost.** `call_tool` reads a parameter written beside `name` when the tool only reads
+  data, and refuses it with the right shape when the tool changes something. It used to be ignored without a word.
+</Update>
+
 <Update label="2026-12-23" description="A 429 says when to come back in the Retry-After header">
   **A `429` says when to come back in the `Retry-After` header.** Every `429` of the LinkedIn API that names its
   time in `error.context.retry_after` carries the same time in the standard header, in whole seconds. A program that
