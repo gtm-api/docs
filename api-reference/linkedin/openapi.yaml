@@ -3647,7 +3647,7 @@ paths:
       operationId: search_linkedin_auto_scrape_runs
       summary: Search LinkedIn auto-scrape runs
       description: |-
-        List executions of the collectors: one row per pass of one auto-scrape page loop, with its page progress and its delta (new_count, seen_count, enrolled_count). Use for: the history of one job (filter linkedin_auto_scrape_sid, sort run_number desc, page_size 1 for the latest), why collection stopped (status failed, then read error_message), which runs produced (sort new_count desc), and which fed a mass-action (mass_action_sid). NOT for the leads themselves (search_linkedin_auto_scrape_results on first_seen_run_sid) and NOT for starting a run (run_linkedin_auto_scrape_now): runs are server-minted and immutable. No q, no include[]. run_number needs its parent partner (422 bounded_scan_required). Sort: created_at (default desc) | run_number | completed_at | new_count.
+        List executions of the collectors: one row per pass of one auto-scrape page loop, with its page progress (results_seen, of results_total where LinkedIn counts the search) and its delta (new_count, seen_count, enrolled_count). Use for: the history of one job (filter linkedin_auto_scrape_sid, sort run_number desc, page_size 1 for the latest), why collection stopped (status failed: error_reason is the token, error_message the words) or waits (in_progress with resume_at: the account spent its daily scraping budget and the run goes on by itself then), which runs produced (sort new_count desc), and which fed a mass-action (mass_action_sid). NOT for the leads themselves (search_linkedin_auto_scrape_results on first_seen_run_sid) and NOT for starting a run (run_linkedin_auto_scrape_now): runs are server-minted and immutable. No q, no include[]. run_number needs its parent partner (422 bounded_scan_required). Sort: created_at (default desc) | run_number | completed_at | new_count.
 
         Contract:
         - MCP tool `search_linkedin_auto_scrape_runs`, registry package `mcp.linkedin/linkedin_auto_scrape_runs`, mount `linkedin.auto-scrapes`.
@@ -3689,7 +3689,7 @@ paths:
       operationId: get_linkedin_auto_scrape_run
       summary: Get LinkedIn auto-scrape run
       description: |-
-        Fetch one run by sid: the poll handle after run_linkedin_auto_scrape_now. Read status, page_cursor and pages_applied for progress, new_count against enrolled_count for how much of the delta reached the linked mass-action, and error_message for why a failed run failed. The leads it discovered come from search_linkedin_auto_scrape_results filtered on first_seen_run_sid, which is the authoritative delta (new_count is a best-effort rollup under crash retry).
+        Fetch one run by sid: the poll handle after run_linkedin_auto_scrape_now. Read status, page_cursor and pages_applied for progress, results_total for how many LinkedIn counts, resume_at for a run waiting on its account's daily budget, new_count against enrolled_count for how much of the delta reached the linked mass-action, and error_reason with error_message for why a failed run failed. The leads it discovered come from search_linkedin_auto_scrape_results filtered on first_seen_run_sid, which is the authoritative delta (new_count is a best-effort rollup under crash retry).
 
         Contract:
         - MCP tool `get_linkedin_auto_scrape_run`, registry package `mcp.linkedin/linkedin_auto_scrape_runs`, mount `linkedin.auto-scrapes`.
@@ -4036,7 +4036,7 @@ paths:
       operationId: resume_linkedin_auto_scrape
       summary: Resume LinkedIn auto-scrape
       description: |-
-        Re-arm a paused collector: status becomes active, paused_reason clears, consecutive_failures resets to 0 and next_run_at is set to now, so the next scheduler tick mints a run. Works on any paused job, including a paused one-shot (a repeat pass is cheap because identity dedup makes it near zero new). 409 invalid_status_transition when the job is already active: an exhausted one-shot stays active with a null clock, and resuming it is exactly how you run it again.
+        Re-arm a paused collector: status becomes active, paused_reason clears, consecutive_failures resets to 0 and next_run_at is set to now, so the next scheduler tick mints a run. A run still in flight (a pause never stops one) goes on instead: the clock stays null and that run plans the next. Works on any paused job, including a paused one-shot (a repeat pass is cheap because identity dedup makes it near zero new). 409 invalid_status_transition when the job is already active: an exhausted one-shot stays active with a null clock, so run it again with run_linkedin_auto_scrape_now.
 
         Contract:
         - MCP tool `resume_linkedin_auto_scrape`, registry package `mcp.linkedin/linkedin_auto_scrapes`, mount `linkedin.auto-scrapes`.
@@ -5313,7 +5313,7 @@ paths:
       operationId: search_linkedin_conversations
       summary: Search LinkedIn conversations
       description: |-
-        List LinkedIn message threads for the team across both messenger surfaces (basic LinkedIn + Sales Navigator) with operator-object filters (account, contact ids, conversation_hash = LinkedIn's own 2-…== thread id, messenger_type, event-count, activity / message-sync clock ranges), sort, cursor pagination, and include[] for the parent account and the last 50 messages. Live rows by default; page_size:0 for count-only. Given a thread id by the user, look it up with filter.filter {"conversation_hash": {"eq": "<hash>"}}: q is a nickname LIKE and will not find it.
+        Search stored LinkedIn, Sales Navigator and Recruiter threads. Filter by account, contact IDs, messenger_type, event count or activity and sync times. Use filter.can_reply.eq=true for known text replies and filter.is_sponsored.eq=false to exclude ads and unknowns in the regular inbox. For a LinkedIn thread ID (2-...==), use filter.conversation_hash.eq. The q field only searches nicknames. Supports sorting, cursor pagination and include[] for the parent account and last 50 messages. Live rows by default. Set page_size to 0 for a count.
 
         Contract:
         - MCP tool `search_linkedin_conversations`, registry package `mcp.linkedin/linkedin_conversations`, mount `linkedin.messaging`.
@@ -5481,7 +5481,7 @@ paths:
       operationId: get_linkedin_conversation
       summary: Get LinkedIn conversation
       description: |-
-        Fetch one conversation by sid: the stored row including the denormalized participants list. Stored-DB read: no plugin call, no limit spend.
+        Get a stored conversation by sid, including participants, is_sponsored and can_reply. When can_reply is false, skip text replies. Null means unknown. This read uses no LinkedIn limit.
 
         Contract:
         - MCP tool `get_linkedin_conversation`, registry package `mcp.linkedin/linkedin_conversations`, mount `linkedin.messaging`.
@@ -10152,6 +10152,14 @@ components:
             is_muted:
               type: boolean
               nullable: true
+            is_sponsored:
+              type: boolean
+              nullable: true
+              description: True for a sponsored conversation in the LinkedIn inbox. Personal InMail is false. Null if the inbox has not reported this flag.
+            can_reply:
+              type: boolean
+              nullable: true
+              description: Whether LinkedIn or Recruiter allows a free-text reply. Skip text replies when false, even if the ad offers buttons. Null means unknown.
             unread_count:
               type: integer
               nullable: true
@@ -10189,6 +10197,8 @@ components:
             - is_group
             - title
             - is_muted
+            - is_sponsored
+            - can_reply
             - unread_count
             - event_count
             - last_activity_at
@@ -13767,6 +13777,9 @@ components:
           minLength: 1
           maxLength: 1250
           description: The comment body (caller-supplied, no templates or AI in-app).
+        link_preview:
+          type: boolean
+          description: Attach a card for the first HTTP or HTTPS link in the comment or reply. Defaults to true. Set false to skip the card. If LinkedIn cannot provide a card, the text still goes out. Omit this field in mass-action steps.
         parent_comment_urn:
           type: string
           nullable: true
@@ -13839,7 +13852,8 @@ components:
           properties:
             comment_urn:
               type: string
-              description: The created comment ref.
+              nullable: true
+              description: The created comment URN, or null if LinkedIn returned no identifier.
             activity_log:
               type: object
               properties: {}
@@ -14059,6 +14073,9 @@ components:
               - start
               - length
           description: Mentions of members (profile_id) and company pages (company_id, 2026-10-29) as READY POSITIONS over text (2026-08-21) - unlike create_linkedin_comment's {profile_id, name} search pairs. Each entry names exactly one of the two ids. Require non-blank text.
+        link_preview:
+          type: boolean
+          description: Attach a card for the first HTTP or HTTPS link in the post. Defaults to true. Set false to skip the card. Images, video and PDF attachments take priority. If LinkedIn cannot provide a card, the post keeps its text.
         brand_partnership:
           type: boolean
           description: true adds LinkedIn's "Brand partnership" label (paid endorsement). false and absent both send nothing - the wire's own shape.
@@ -14752,6 +14769,14 @@ components:
             is_muted:
               type: boolean
               nullable: true
+            is_sponsored:
+              type: boolean
+              nullable: true
+              description: True for a sponsored conversation in the LinkedIn inbox. Personal InMail is false. Null if the inbox has not reported this flag.
+            can_reply:
+              type: boolean
+              nullable: true
+              description: Whether LinkedIn or Recruiter allows a free-text reply. Skip text replies when false, even if the ad offers buttons. Null means unknown.
             unread_count:
               type: integer
               nullable: true
@@ -14789,6 +14814,8 @@ components:
             - is_group
             - title
             - is_muted
+            - is_sponsored
+            - can_reply
             - unread_count
             - event_count
             - last_activity_at
@@ -36187,10 +36214,19 @@ components:
             mass_action_sid:
               type: string
               nullable: true
+            results_total:
+              type: number
+              nullable: true
+            resume_at:
+              type: string
+              nullable: true
             completed_at:
               type: string
               nullable: true
             failed_at:
+              type: string
+              nullable: true
+            error_reason:
               type: string
               nullable: true
             error_message:
@@ -36215,8 +36251,11 @@ components:
             - seen_count
             - enrolled_count
             - mass_action_sid
+            - results_total
+            - resume_at
             - completed_at
             - failed_at
+            - error_reason
             - error_message
             - created_at
             - updated_at
@@ -36957,6 +36996,14 @@ components:
             is_muted:
               type: boolean
               nullable: true
+            is_sponsored:
+              type: boolean
+              nullable: true
+              description: True for a sponsored conversation in the LinkedIn inbox. Personal InMail is false. Null if the inbox has not reported this flag.
+            can_reply:
+              type: boolean
+              nullable: true
+              description: Whether LinkedIn or Recruiter allows a free-text reply. Skip text replies when false, even if the ad offers buttons. Null means unknown.
             unread_count:
               type: integer
               nullable: true
@@ -36994,6 +37041,8 @@ components:
             - is_group
             - title
             - is_muted
+            - is_sponsored
+            - can_reply
             - unread_count
             - event_count
             - last_activity_at
@@ -37063,6 +37112,9 @@ components:
                   items:
                     type: string
               additionalProperties: false
+          required:
+            - linkedin_account_sid
+          additionalProperties: false
           description: Row scope; linkedin_account_sid is REQUIRED (422 without it).
         period:
           type: object
@@ -37314,6 +37366,14 @@ components:
                   is_muted:
                     type: boolean
                     nullable: true
+                  is_sponsored:
+                    type: boolean
+                    nullable: true
+                    description: True for a sponsored conversation in the LinkedIn inbox. Personal InMail is false. Null if the inbox has not reported this flag.
+                  can_reply:
+                    type: boolean
+                    nullable: true
+                    description: Whether LinkedIn or Recruiter allows a free-text reply. Skip text replies when false, even if the ad offers buttons. Null means unknown.
                   unread_count:
                     type: integer
                     nullable: true
@@ -37351,6 +37411,8 @@ components:
                   - is_group
                   - title
                   - is_muted
+                  - is_sponsored
+                  - can_reply
                   - unread_count
                   - event_count
                   - last_activity_at
@@ -39190,6 +39252,14 @@ components:
                   is_muted:
                     type: boolean
                     nullable: true
+                  is_sponsored:
+                    type: boolean
+                    nullable: true
+                    description: True for a sponsored conversation in the LinkedIn inbox. Personal InMail is false. Null if the inbox has not reported this flag.
+                  can_reply:
+                    type: boolean
+                    nullable: true
+                    description: Whether LinkedIn or Recruiter allows a free-text reply. Skip text replies when false, even if the ad offers buttons. Null means unknown.
                   unread_count:
                     type: integer
                     nullable: true
@@ -39227,6 +39297,8 @@ components:
                   - is_group
                   - title
                   - is_muted
+                  - is_sponsored
+                  - can_reply
                   - unread_count
                   - event_count
                   - last_activity_at
@@ -39444,6 +39516,14 @@ components:
                   is_muted:
                     type: boolean
                     nullable: true
+                  is_sponsored:
+                    type: boolean
+                    nullable: true
+                    description: True for a sponsored conversation in the LinkedIn inbox. Personal InMail is false. Null if the inbox has not reported this flag.
+                  can_reply:
+                    type: boolean
+                    nullable: true
+                    description: Whether LinkedIn or Recruiter allows a free-text reply. Skip text replies when false, even if the ad offers buttons. Null means unknown.
                   unread_count:
                     type: integer
                     nullable: true
@@ -39481,6 +39561,8 @@ components:
                   - is_group
                   - title
                   - is_muted
+                  - is_sponsored
+                  - can_reply
                   - unread_count
                   - event_count
                   - last_activity_at
@@ -39698,6 +39780,14 @@ components:
                   is_muted:
                     type: boolean
                     nullable: true
+                  is_sponsored:
+                    type: boolean
+                    nullable: true
+                    description: True for a sponsored conversation in the LinkedIn inbox. Personal InMail is false. Null if the inbox has not reported this flag.
+                  can_reply:
+                    type: boolean
+                    nullable: true
+                    description: Whether LinkedIn or Recruiter allows a free-text reply. Skip text replies when false, even if the ad offers buttons. Null means unknown.
                   unread_count:
                     type: integer
                     nullable: true
@@ -39735,6 +39825,8 @@ components:
                   - is_group
                   - title
                   - is_muted
+                  - is_sponsored
+                  - can_reply
                   - unread_count
                   - event_count
                   - last_activity_at
@@ -44044,6 +44136,14 @@ components:
             is_muted:
               type: boolean
               nullable: true
+            is_sponsored:
+              type: boolean
+              nullable: true
+              description: True for a sponsored conversation in the LinkedIn inbox. Personal InMail is false. Null if the inbox has not reported this flag.
+            can_reply:
+              type: boolean
+              nullable: true
+              description: Whether LinkedIn or Recruiter allows a free-text reply. Skip text replies when false, even if the ad offers buttons. Null means unknown.
             unread_count:
               type: integer
               nullable: true
@@ -44081,6 +44181,8 @@ components:
             - is_group
             - title
             - is_muted
+            - is_sponsored
+            - can_reply
             - unread_count
             - event_count
             - last_activity_at
@@ -44247,6 +44349,14 @@ components:
             is_muted:
               type: boolean
               nullable: true
+            is_sponsored:
+              type: boolean
+              nullable: true
+              description: True for a sponsored conversation in the LinkedIn inbox. Personal InMail is false. Null if the inbox has not reported this flag.
+            can_reply:
+              type: boolean
+              nullable: true
+              description: Whether LinkedIn or Recruiter allows a free-text reply. Skip text replies when false, even if the ad offers buttons. Null means unknown.
             unread_count:
               type: integer
               nullable: true
@@ -44284,6 +44394,8 @@ components:
             - is_group
             - title
             - is_muted
+            - is_sponsored
+            - can_reply
             - unread_count
             - event_count
             - last_activity_at
@@ -44579,6 +44691,14 @@ components:
             is_muted:
               type: boolean
               nullable: true
+            is_sponsored:
+              type: boolean
+              nullable: true
+              description: True for a sponsored conversation in the LinkedIn inbox. Personal InMail is false. Null if the inbox has not reported this flag.
+            can_reply:
+              type: boolean
+              nullable: true
+              description: Whether LinkedIn or Recruiter allows a free-text reply. Skip text replies when false, even if the ad offers buttons. Null means unknown.
             unread_count:
               type: integer
               nullable: true
@@ -44616,6 +44736,8 @@ components:
             - is_group
             - title
             - is_muted
+            - is_sponsored
+            - can_reply
             - unread_count
             - event_count
             - last_activity_at
@@ -45889,6 +46011,14 @@ components:
             is_muted:
               type: boolean
               nullable: true
+            is_sponsored:
+              type: boolean
+              nullable: true
+              description: True for a sponsored conversation in the LinkedIn inbox. Personal InMail is false. Null if the inbox has not reported this flag.
+            can_reply:
+              type: boolean
+              nullable: true
+              description: Whether LinkedIn or Recruiter allows a free-text reply. Skip text replies when false, even if the ad offers buttons. Null means unknown.
             unread_count:
               type: integer
               nullable: true
@@ -45926,6 +46056,8 @@ components:
             - is_group
             - title
             - is_muted
+            - is_sponsored
+            - can_reply
             - unread_count
             - event_count
             - last_activity_at
@@ -46125,6 +46257,14 @@ components:
             is_muted:
               type: boolean
               nullable: true
+            is_sponsored:
+              type: boolean
+              nullable: true
+              description: True for a sponsored conversation in the LinkedIn inbox. Personal InMail is false. Null if the inbox has not reported this flag.
+            can_reply:
+              type: boolean
+              nullable: true
+              description: Whether LinkedIn or Recruiter allows a free-text reply. Skip text replies when false, even if the ad offers buttons. Null means unknown.
             unread_count:
               type: integer
               nullable: true
@@ -46162,6 +46302,8 @@ components:
             - is_group
             - title
             - is_muted
+            - is_sponsored
+            - can_reply
             - unread_count
             - event_count
             - last_activity_at
@@ -64073,10 +64215,19 @@ components:
                   mass_action_sid:
                     type: string
                     nullable: true
+                  results_total:
+                    type: number
+                    nullable: true
+                  resume_at:
+                    type: string
+                    nullable: true
                   completed_at:
                     type: string
                     nullable: true
                   failed_at:
+                    type: string
+                    nullable: true
+                  error_reason:
                     type: string
                     nullable: true
                   error_message:
@@ -64101,8 +64252,11 @@ components:
                   - seen_count
                   - enrolled_count
                   - mass_action_sid
+                  - results_total
+                  - resume_at
                   - completed_at
                   - failed_at
+                  - error_reason
                   - error_message
                   - created_at
                   - updated_at
@@ -66231,6 +66385,26 @@ components:
                 is_null:
                   type: boolean
               additionalProperties: false
+            is_sponsored:
+              type: object
+              properties:
+                eq:
+                  type: boolean
+                ne:
+                  type: boolean
+                is_null:
+                  type: boolean
+              additionalProperties: false
+            can_reply:
+              type: object
+              properties:
+                eq:
+                  type: boolean
+                ne:
+                  type: boolean
+                is_null:
+                  type: boolean
+              additionalProperties: false
             is_group:
               type: object
               properties:
@@ -66485,6 +66659,14 @@ components:
                   is_muted:
                     type: boolean
                     nullable: true
+                  is_sponsored:
+                    type: boolean
+                    nullable: true
+                    description: True for a sponsored conversation in the LinkedIn inbox. Personal InMail is false. Null if the inbox has not reported this flag.
+                  can_reply:
+                    type: boolean
+                    nullable: true
+                    description: Whether LinkedIn or Recruiter allows a free-text reply. Skip text replies when false, even if the ad offers buttons. Null means unknown.
                   unread_count:
                     type: integer
                     nullable: true
@@ -66522,6 +66704,8 @@ components:
                   - is_group
                   - title
                   - is_muted
+                  - is_sponsored
+                  - can_reply
                   - unread_count
                   - event_count
                   - last_activity_at
@@ -74732,6 +74916,14 @@ components:
             is_muted:
               type: boolean
               nullable: true
+            is_sponsored:
+              type: boolean
+              nullable: true
+              description: True for a sponsored conversation in the LinkedIn inbox. Personal InMail is false. Null if the inbox has not reported this flag.
+            can_reply:
+              type: boolean
+              nullable: true
+              description: Whether LinkedIn or Recruiter allows a free-text reply. Skip text replies when false, even if the ad offers buttons. Null means unknown.
             unread_count:
               type: integer
               nullable: true
@@ -74769,6 +74961,8 @@ components:
             - is_group
             - title
             - is_muted
+            - is_sponsored
+            - can_reply
             - unread_count
             - event_count
             - last_activity_at
@@ -74948,6 +75142,14 @@ components:
             is_muted:
               type: boolean
               nullable: true
+            is_sponsored:
+              type: boolean
+              nullable: true
+              description: True for a sponsored conversation in the LinkedIn inbox. Personal InMail is false. Null if the inbox has not reported this flag.
+            can_reply:
+              type: boolean
+              nullable: true
+              description: Whether LinkedIn or Recruiter allows a free-text reply. Skip text replies when false, even if the ad offers buttons. Null means unknown.
             unread_count:
               type: integer
               nullable: true
@@ -74985,6 +75187,8 @@ components:
             - is_group
             - title
             - is_muted
+            - is_sponsored
+            - can_reply
             - unread_count
             - event_count
             - last_activity_at
@@ -75164,6 +75368,14 @@ components:
             is_muted:
               type: boolean
               nullable: true
+            is_sponsored:
+              type: boolean
+              nullable: true
+              description: True for a sponsored conversation in the LinkedIn inbox. Personal InMail is false. Null if the inbox has not reported this flag.
+            can_reply:
+              type: boolean
+              nullable: true
+              description: Whether LinkedIn or Recruiter allows a free-text reply. Skip text replies when false, even if the ad offers buttons. Null means unknown.
             unread_count:
               type: integer
               nullable: true
@@ -75201,6 +75413,8 @@ components:
             - is_group
             - title
             - is_muted
+            - is_sponsored
+            - can_reply
             - unread_count
             - event_count
             - last_activity_at
