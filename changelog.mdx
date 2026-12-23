@@ -19,6 +19,41 @@ description: "What's new in the GTM API platform and this documentation."
   See [auto-scrapes](/kb/auto-scrapes#how-runs-report-themselves).
 </Update>
 
+<Update label="2026-12-23" description="Read LinkedIn's reason for a failed lite profile lookup">
+  REST and MCP now return `exceptionClass` when LinkedIn supplies it. Look in
+  `error.context` on a failed [lite profile lookup](/kb/enrichment#when-a-lite-profile-lookup-fails)
+  or in `result` on a [target block check](/kb/account-health#checking-one-target-on-demand).
+  A restricted member needs an independent check before the platform records a block.
+</Update>
+
+<Update label="2026-12-22" description="Identify sponsored LinkedIn conversations and check text replies">
+  Conversation reads and search filters now expose `is_sponsored` and `can_reply` in REST and MCP.
+  Skip text replies when `can_reply` is false. Either field can be null until LinkedIn reports it.
+  The conversation created and message received, sent and deleted webhooks carry both fields.
+  See [check for ads and text replies](/kb/inbox-and-message-sync#check-for-ads-and-text-replies).
+</Update>
+
+<Update label="2026-12-22" description="Link previews in LinkedIn posts">
+  `create_linkedin_post` now requests a card for the first HTTP or HTTPS link
+  by default. Set `link_preview` to `false` to keep the link without a card.
+  Images, videos and PDFs take priority. If LinkedIn has no card, the post
+  still goes out with your text.
+</Update>
+
+<Update label="2026-12-22" description="Automatic link cards in LinkedIn comments">
+  Comments and replies now request a card for the first HTTP or HTTPS link
+  by default. If LinkedIn has no card, your text still goes out. Set
+  `link_preview` to `false` in `create_linkedin_comment` to skip the card.
+  Mass-action steps use the default and do not accept this flag.
+</Update>
+
+<Update label="2026-12-22" description="Link previews in LinkedIn messages">
+  Messages sent through the regular LinkedIn inbox now automatically request a
+  preview of the first HTTP or HTTPS link. Short LinkedIn post links stay as
+  written. LinkedIn decides whether to display the card. If the preview is
+  unavailable, the message still goes out.
+</Update>
+
 <Update label="2026-12-20" description="Company page messages, lost Recruiter contracts, mail in any charset, a reason when you cancel">
   **A message to a company page reaches the company you named.** `start_linkedin_company_conversation` opens a
   conversation only in a mailbox LinkedIn confirms as that company's. When LinkedIn does not say whose mailbox an existing

@@ -25,6 +25,40 @@ its own surface, every 360 minutes), which has to run before the **Sales Nav Con
 **Recruiter Conversations** row appears. A basic-messenger verb on an SN or Recruiter thread
 answers `422 messenger_type_mismatch`.
 
+### Check for ads and text replies
+
+Read `is_sponsored` and `can_reply` on the conversation before sending a text reply.
+An ad and a personal InMail can both have `linkedin_type: "inmail"` on the message.
+An ad may offer buttons even when LinkedIn hides the text box.
+
+| Field | `true` | `false` | `null` |
+|---|---|---|---|
+| `is_sponsored` | LinkedIn marked the thread or its latest message as an ad | No ad marker in the regular inbox | Unknown, including Sales Navigator and Recruiter |
+| `can_reply` | The inbox allows a text reply | Skip text replies and retries | Unknown, including Sales Navigator |
+
+These fields reflect the last inbox sync that saw the thread. Older rows can stay
+`null` until the thread appears in a sync. A lookup by person preserves stored flags.
+Recruiter supplies its own `can_reply`. A value of `true` cannot guarantee delivery.
+
+To select regular inbox threads with no ad marker and text replies enabled, pass
+this body to `POST /api/linkedin-conversations/search` or `search_linkedin_conversations`:
+
+```json
+{
+  "filter": {
+    "messenger_type": { "eq": "linkedin" },
+    "is_sponsored": { "eq": false },
+    "can_reply": { "eq": true }
+  }
+}
+```
+
+Each match has both fields under `items[].item`. Use `{"is_null": true}` on either
+filter to find unknown values. Conversation metrics accept only the account filter.
+Use search with `page_size: 0` to count threads matching these flags.
+For one stored thread, use `get_linkedin_conversation`
+or `GET /api/linkedin-conversations/{sid}` and read `item`.
+
 ### Find conversations with one person
 
 Use `get_linkedin_conversations_with_person` on `/mcp/linkedin/conversations` or
@@ -336,6 +370,11 @@ There is no export button and no CSV. `linkedin-messages/search` and
 from another workspace answers `403 wrong_team`, not `404`. Webhooks deliver
 `linkedin-messages.received`, `.sent`, `.send-failed` and `.deleted`, plus
 `linkedin-conversations.created` and `.sync-completed`.
+
+The conversation created event and the received, sent and deleted message events
+carry the parent thread's `is_sponsored` and `can_reply` values when the event was
+created. Retries keep the original values. Read the conversation again if you need
+the latest stored reply state.
 
 <Note>
 A send that fails never creates a message row: the failure lands on the activity log and is

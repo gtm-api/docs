@@ -124,6 +124,24 @@ call its own method (`person-experience`, `person-skills`, `person-education`,
 verification mark, the Top Voice badge, pronouns and the reading account's degree and
 connection date: read those with `person-lite-profile`.
 
+### When a lite profile lookup fails
+
+If `person-lite-profile` returns HTTP 404 with `error.context.reason = "target_not_found"`,
+look for `error.context.exceptionClass`. The MCP tool `enrich_linkedin_person_lite_profile`
+returns the same field. The same two refusals on `check-degree` and its MCP tool
+`check_linkedin_connection_degree` return HTTP 404 with this field and leave any
+stored connection intact. The numbers below are inside LinkedIn's GraphQL response.
+
+| `exceptionClass` | What LinkedIn reported | What to do |
+| --- | --- | --- |
+| `VoyagerServiceException` | 404, `Member is restricted`. The reading account cannot see the member. | Run [check-target-block](/kb/account-health#checking-one-target-on-demand) on the affected account. Only `target_blocked` confirms a block. |
+| `VoyagerUserVisibleException` | 403, `This profile can't be accessed`. An unknown profile ID or slug can give this answer. | Verify the identifier. This answer alone cannot confirm deletion or a block. |
+
+LinkedIn can omit the class or supply a different one. Conflicting lookup errors,
+throttling and service failures cannot establish a block. The field is absent on successful
+lookups. When available, the class also appears in `result_ref.exceptionClass` on the
+failed data request. A replay with the same idempotency key preserves it.
+
 ## How long a result is cached
 
 | Method | Cache TTL |
