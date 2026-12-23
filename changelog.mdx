@@ -3,6 +3,14 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-12-23" description="A 429 says when to come back in the Retry-After header">
+  **A `429` says when to come back in the `Retry-After` header.** Every `429` of the LinkedIn API that names its
+  time in `error.context.retry_after` carries the same time in the standard header, in whole seconds. A program that
+  keeps sending the same refused call gets the same refusal for up to 15 minutes at a time without the limit being
+  checked again, so wait for the time it names. After you raise a limit by hand, such a program may see the old
+  answer for up to 15 minutes.
+</Update>
+
 <Update label="2026-12-23" description="Saved searches take turns, say their size and wait out a browser that did not answer">
   **Saved searches of one LinkedIn account run one at a time.** A run reads for about a minute and hands the account to the
   next one, so a small search no longer waits for the end of a large one, and the searches of one account no longer hold up
