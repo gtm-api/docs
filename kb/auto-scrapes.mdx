@@ -74,6 +74,11 @@ it, so a run in flight picks a cadence change up when it finalizes. `next_run_at
 drawer says which: a run is in flight, the job is paused ("clock frozen"), or a one-shot already ran. Auto-scrapes are not
 gated by the [sync window](/kb/sync-windows-and-auto-suspend): a due job runs when it comes due, and a suspended browser wakes.
 
+Runs of one LinkedIn account read one at a time. A run reads for about a minute, hands the account to the next run that
+waits for it and takes its place in line again, so a small search does not wait for the end of a large one. Runs on
+different accounts read side by side. Ten large searches saved at once on one account each take their turns, and the last
+of them ends later than it would alone.
+
 <Warning>
 One drive attempt walks at most **100 pages**, then the run completes normally, the rest of the source is not collected, and the
 next run starts again at page 1. A run resumed after a process death gets a fresh 100-page budget, so the cap tell is
@@ -84,11 +89,15 @@ next run starts again at page 1. A run resumed after a process death gets a fres
 
 Use the **Runs** tab, or the runs endpoint. Each run carries `results_seen` (rows the pages returned), `new_count` (identities
 first seen on this run), `seen_count` (re-sightings) and `enrolled_count` (leads appended to the mass action, max `new_count`).
+A Sales Navigator people search also carries `results_total`: LinkedIn's own count of the search as the last page read said
+it, there from the first page, so you can show a size before the walk ends. `resume_at` is set while a run waits for its
+account's daily budget and says when it goes on. A failed run carries `error_reason`, a token to branch on, beside the
+words of `error_message`.
 
 | Status | Meaning |
 |---|---|
-| `pending` | Minted and waiting for a worker |
-| `in_progress` | The page loop is running, the clock stays claimed until it finishes |
+| `pending` | Minted and waiting: for a worker, or for its turn while another run of the same LinkedIn account reads |
+| `in_progress` | Started. It is reading, between two of its turns, or waiting (for the budget's reset when `resume_at` is set, for a few minutes after a browser that did not answer). The clock stays claimed until it finishes |
 | `completed` | Terminal, counters are final |
 | `failed` | Terminal, counts toward the auto-pause streak. There is no retry verb: the next attempt is a new run, from the schedule or from **Restart now** |
 
@@ -98,13 +107,18 @@ On failure, `error_message` names the class:
 |---|---|
 | `limit_reached: {bucket}` | LinkedIn's own quota lock on the executor mid-run (`linkedin_quota_hit`). A spent daily budget or a hold is not a failure since 2026-10-16: the run waits for the bucket's reset and goes on from the page it stopped at, up to a day, with the clock claimed; a `daily_saturation` or `held` here means the refusal carried no clock |
 | `run_timeout: no progress` | The driver died and the run stopped moving |
-| `run_timeout: never started` | The dispatch was lost between the mint and the queue |
+| `run_timeout: never started` | The run was lost before its first page: its account stood free and a run made after it had already started, or a full day passed. A run that only waits its turn is not closed for waiting |
 | `abandoned: parent deleted` | The job was deleted mid-run. This one never counts toward the auto-pause streak |
 | `{ErrorClass}: {message}` | Anything else the driver caught |
 
+A page refused because the account's browser was starting, was being restarted or did not answer is not a failure at
+once: the run asks for the same page again after **1, 5 and 10 minutes**, and fails only if the last ask is refused too. A
+signed-out or restricted account, a missing Sales Navigator seat and LinkedIn's own lock end the run at the first refusal.
+
 A reaper scans every **15 minutes** and finalizes stuck runs: an `in_progress` run with no movement for **2 hours**, and a
-`pending` run older than **30 minutes** that never started. Both are stamped `failed` with `run_timeout:`, releasing the clock.
-A run waiting for its budget's reset is not stuck: the reaper leaves it alone until that reset is 2 hours overdue.
+`pending` run that was lost (its account free while a run made later has started) or has waited a full day. Both are stamped
+`failed` with `run_timeout:`, releasing the clock. A run waiting for its budget's reset is not stuck: the reaper leaves it
+alone until that reset is 2 hours overdue. A run that waits its turn behind other runs of its account is not stuck either.
 
 ## How leads are deduplicated across runs
 

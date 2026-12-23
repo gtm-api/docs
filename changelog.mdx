@@ -3,6 +3,22 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-12-23" description="Saved searches take turns, say their size and wait out a browser that did not answer">
+  **Saved searches of one LinkedIn account run one at a time.** A run reads for about a minute and hands the account to the
+  next one, so a small search no longer waits for the end of a large one, and the searches of one account no longer hold up
+  anyone else's. A run that waits its turn is never closed for waiting: until now a `pending` run older than 30 minutes was
+  failed as `run_timeout: never started`.
+
+  **A run says more about itself.** `results_total` is LinkedIn's own count of a Sales Navigator people search, there from
+  the first page. `resume_at` says when a run that waits for its account's daily budget goes on. A failed run carries
+  `error_reason`, a token to branch on.
+
+  **A browser that did not answer no longer ends a run.** The page is asked for again after 1, 5 and 10 minutes, and the run
+  fails only if the last ask is refused too.
+
+  See [auto-scrapes](/kb/auto-scrapes#how-runs-report-themselves).
+</Update>
+
 <Update label="2026-12-20" description="Company page messages, lost Recruiter contracts, mail in any charset, a reason when you cancel">
   **A message to a company page reaches the company you named.** `start_linkedin_company_conversation` opens a
   conversation only in a mailbox LinkedIn confirms as that company's. When LinkedIn does not say whose mailbox an existing
