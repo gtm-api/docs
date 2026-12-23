@@ -80,9 +80,9 @@ different accounts read side by side. Ten large searches saved at once on one ac
 of them ends later than it would alone.
 
 <Warning>
-One drive attempt walks at most **100 pages**, then the run completes normally, the rest of the source is not collected, and the
-next run starts again at page 1. A run resumed after a process death gets a fresh 100-page budget, so the cap tell is
-`pages_applied` of 100 or more, not exactly 100. Split a source deeper than 100 pages into narrower searches.
+A run reads at most **100 pages**, counted over all of its turns and waits. Then it completes normally, the rest of the source
+is not collected, and the next run starts again at page 1: `pages_applied` of 100 is the tell. Split a source deeper than 100
+pages into narrower searches.
 </Warning>
 
 ## How runs report themselves
