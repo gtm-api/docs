@@ -133,8 +133,8 @@ fault, which flips the browser to an issue status. Both show up as a red account
 One row records the first time a target profile was found to be blocking one of your accounts. Rows are
 immutable and never deleted. LinkedIn publishes no "you were blocked" signal, so the platform derives it
 with a two-browser check: an outbound action fails with a LinkedIn 4xx refusal (429 rate limits excluded,
-they mean something else), the target is read through the affected account's own browser, and if that
-fails the platform reads it again from its own fleet, never through another of your accounts. The triggering actions are connection
+they mean something else), the target is read through the affected account's own browser, and if LinkedIn
+refuses visibility the platform reads it again from its own fleet. The triggering actions are connection
 requests, messages, InMails, sales messages, voice messages, skill endorsements, post likes, post
 comments and profile visits. Follow and unfollow are deliberately excluded, a follow refusal having too
 many innocent causes.
@@ -142,9 +142,9 @@ many innocent causes.
 | Outcome | Meaning |
 |---|---|
 | `not_blocked` | The affected account can read the target. Nothing recorded |
-| `target_blocked` | The account's own read failed, the platform's second read succeeded. Row written |
-| `target_unavailable` | Both reads failed. The profile is deleted, restricted or hibernated, not blocking you. No row |
-| `inconclusive` | Transport noise, or the platform had no browser free for the second read |
+| `target_blocked` | An existing block record or a restriction confirmed by an independent read. Stop retries for this account and target |
+| `target_unavailable` | Neither account could see the profile. No block recorded |
+| `inconclusive` | Conflicting or insufficient evidence, a transport failure or no browser for the second read |
 | `skipped_recent` | The same pair was checked within the last **24 hours** |
 
 Deduplication is **permanent**, on the pair of account and target member id: one row per genuinely new
@@ -168,6 +168,18 @@ read spends **1 unit** of the account's `self_account_sync` budget; the second r
 and spends nothing of yours, so a workspace with a single account, or a key limited to one, gets a
 verdict too. A target already in the block log and a `skipped_recent` result inside the 24 hour cache
 spend nothing. `"force": true` bypasses the cache.
+
+REST and `check_linkedin_account_target_block` return `result.exceptionClass` when the
+affected account's lookup supplies it. A `VoyagerServiceException` with GraphQL 404
+requires a successful independent read of the same member to establish a new block.
+For a slug alone, the second read must match that slug and supply a valid profile ID.
+If you also provide a member number, two failed slug lookups return `inconclusive`.
+They cannot establish that the slug still belongs to that member.
+`VoyagerUserVisibleException` with GraphQL 403 can mean an unknown ID or slug.
+If another account can see that profile, the result is `inconclusive`. A mismatched
+profile also returns `inconclusive` and leaves the connection intact. Neither a cached
+check nor a previous block record repeats the lookup. Use `result.outcome` for retry decisions.
+See [lite profile lookup errors](/kb/enrichment#when-a-lite-profile-lookup-fails).
 
 ```bash curl
 curl -X POST "https://app.gtm-api.com/linkedin/v4/api/linkedin-accounts/ln_ac_YOUR_ACCOUNT/check-target-block" \

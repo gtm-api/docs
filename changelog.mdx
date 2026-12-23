@@ -3,6 +3,13 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-12-23" description="Read LinkedIn's reason for a failed lite profile lookup">
+  REST and MCP now return `exceptionClass` when LinkedIn supplies it. Look in
+  `error.context` on a failed [lite profile lookup](/kb/enrichment#when-a-lite-profile-lookup-fails)
+  or in `result` on a [target block check](/kb/account-health#checking-one-target-on-demand).
+  A restricted member needs an independent check before the platform records a block.
+</Update>
+
 <Update label="2026-12-22" description="Identify sponsored LinkedIn conversations and check text replies">
   Conversation reads and search filters now expose `is_sponsored` and `can_reply` in REST and MCP.
   Skip text replies when `can_reply` is false. Either field can be null until LinkedIn reports it.
