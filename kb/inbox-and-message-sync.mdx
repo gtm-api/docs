@@ -364,6 +364,11 @@ message, pass its sid as `reply_to_linkedin_message_sid` to `linkedin-messages/s
 filled from the stored message, and the quoted message names the thread, so the conversation sid
 may be omitted. Sales Navigator and Recruiter messages carry no quote.
 
+When you answer a person who wrote in the conversation in the last 30 days, add
+`reply_to_inbound: true` to the send. The reply then
+[spends no daily limit](/kb/smart-limits-and-warmup#replies-spend-no-limit), so a full day does not hold it
+back.
+
 There is no export button and no CSV. `linkedin-messages/search` and
 `linkedin-conversations/search` page by cursor and touch neither the browser nor the budget
 (filters and sorts are in the [API reference](/api-reference/overview)), and a conversation

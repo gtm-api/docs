@@ -97,16 +97,16 @@ An error from an endpoint that sends something to LinkedIn (a message, an InMail
 | `not_found` | 404 | The sid does not exist in this team's scope |
 | `relation_not_found` | 422 | A referenced entity (for example a `*_sid` field) does not exist |
 | `invalid_transition` | 409 | The state machine forbids this move |
-| `limit_exceeded` | 429 | A business limit was hit (daily budgets, plan caps) |
-| `payment_required` | 402 | The plan does not include this |
+| `limit_exceeded` | 429 | A cap of one operation was hit: rows in one webhook replay, failed sign-ins. A spent daily budget is `rate_limited`, the daily caps of Sandbox included |
+| `payment_required` | 402 | The plan does not include this, or everything it includes is in use: connected accounts, webhooks, cloud browsers open at once |
 | `duplicate_rejected` | 409 | An entity with the same natural key already exists |
 | `conflict` | 409 | The request conflicts with current state; editing fields will not fix it |
 | `delete_blocked` | 409 | Blockers exist; see `error.blockers[]` |
 | `unauthorized` | 401 | Missing or invalid token |
 | `forbidden` | 403 | No rights on this team or resource |
-| `rate_limited` | 429 | Throttled; slow down and retry |
+| `rate_limited` | 429 | A daily budget is spent, calls come too fast, or LinkedIn refused for now; `error.context.retry_after` says when to retry |
 | `not_implemented` | 501 | Contract is final, capability not shipped; do not retry |
 | `internal_error` | 500 | A bug on our side; report the `trace_id` |
 | `service_unavailable` | 503 | A downstream dependency is down; retry with backoff |
 
-A practical mapping: retry `rate_limited` and `service_unavailable` with backoff, fix and resend `validation_failed` and `relation_not_found`, treat the 409 family as "re-read the current state first", and never auto-retry `not_implemented` or `internal_error`. On a send endpoint, read `error.context.send_outcome` before any of these.
+A practical mapping: retry `rate_limited` at the time in `error.context.retry_after`, retry one that names no time and `service_unavailable` with backoff, fix and resend `validation_failed` and `relation_not_found`, treat the 409 family as "re-read the current state first", and never auto-retry `not_implemented` or `internal_error`. On a send endpoint, read `error.context.send_outcome` before any of these.

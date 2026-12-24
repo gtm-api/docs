@@ -132,8 +132,8 @@ before you schedule real outreach through a
 [mass action](/guides/run-a-mass-action) with pacing.
 
 Every outbound call re-checks the smart limits server-side before dispatch. Hitting a
-budget answers `limit_exceeded`, and the action can resume the next day or after the
-limit is raised; the account is not penalized for your retry logic.
+budget answers `429 rate_limited`, and `error.context.retry_after` says when the same call can go. The
+account is not penalized for your retry logic.
 
 ## If the connection fails
 

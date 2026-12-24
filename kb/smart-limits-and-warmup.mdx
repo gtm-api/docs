@@ -1,6 +1,6 @@
 ---
 title: "Smart limits and warmup"
-description: "Per-action daily budgets protect every LinkedIn account, and a warmup ramp grows them as a new account proves itself. How budgets, holds and warmup work."
+description: "Per-action daily budgets protect every LinkedIn account, and a warmup ramp grows them as a new account proves itself. How budgets, holds, replies, invitation notes and warmup work."
 ---
 
 Smart limits budget how many actions of each kind a LinkedIn account may perform per
@@ -72,11 +72,105 @@ while the day has budget left, the daily reset when it has none. `remaining_toda
 bucket has left after this call. A call that spends two buckets (a reaction on a post given by
 link reads the post first) names the bucket of the action itself and the later of the two clocks.
 
+At `remaining_today` 0 nothing that counts goes out before the daily reset. A
+[reply that spends no limit](#replies-spend-no-limit) does not wait for it. After such a reply
+`next_call_after` is when the next one can go.
+
 On top of every bucket, one account starts at most 10 calls a minute.
 
 <Frame caption="The Smart Limits tab of the account drawer: the warmup score with its six signals, incident logs, and the per-action caps below.">
   <img src="/images/kb/account-drawer-smart-limits.png" alt="Smart Limits tab showing the warmup percentage, six health signals and per-action daily caps" />
 </Frame>
+
+## Replies spend no limit
+
+A message that answers a person who wrote to the account does not have to come out of the day's
+budget. Send it with `reply_to_inbound: true` and it goes out even when the day is spent.
+
+```json POST /linkedin/v4/api/linkedin-messages/send
+{
+  "linkedin_account_sid": "ln_ac_YOUR_ACCOUNT",
+  "linkedin_conversation_sid": "ln_cv_YOUR_THREAD",
+  "text": "Thursday at 3 works. I'll send the invite.",
+  "client_reference": "reply-48213",
+  "reply_to_inbound": true
+}
+```
+
+`result.limit_exempt` in the answer says what came of it. `true`: the reply spent nothing. `false`: the
+message was counted like any other.
+
+The flag works on `send`, `send-voice` and `send-sales-nav`, and on the MCP tools for them. The platform
+checks it against the stored conversation and honours it when all of this holds:
+
+- **The request names the conversation**, not the person: `linkedin_conversation_sid`, or on `send` a quoted
+  message in `reply_to_linkedin_message_sid`.
+- **Somebody else wrote there to this account in the last 30 days.** A message, an InMail and the note of
+  their invitation count, one they took back too. A notice LinkedIn posts into the conversation does not.
+- **The workspace is not on Sandbox.** The free plan's 10 messages and 5 InMails a day are part of the plan,
+  and a reply is one of them.
+- **The account sent fewer than 100 such replies that day.**
+
+Anywhere else the flag is ignored, never an error: the message is counted, and refused on a spent day,
+exactly as without it. So set it on every answer you send from an inbox, and leave it out of a first
+message and of a follow-up nobody answered.
+
+**On a spent day, read the refusal.** It has no `result`. When a call with the flag answers `429` and
+`context.cause` is `held` or `daily_saturation`, the flag was not honoured: a reply it frees never gets those
+two. Their message may not be stored yet, so refresh the conversation
+(`/api/linkedin-messages/get-my-latest`, for Sales Navigator `/api/linkedin-messages/get-my-latest-sales-nav`)
+and send the same request once more.
+
+A reply still waits for the gap between two sends of its bucket, for a lock LinkedIn put on messages, and for
+an account that cannot send right now.
+
+Such replies are not in `done_today_count`, in `pacing.remaining_today` or in the `executed_actions` of a
+snapshot, so an account can send more messages in a day than its counter shows. The snapshot lists them
+apart ([account health](/kb/account-health#snapshots)).
+
+## Invitations with a note
+
+A connection request takes an optional note: up to 200 characters, 300 on a Premium account. LinkedIn also
+limits how many invitations with a note it takes from one account in a month, a few without Premium. Past
+that it refuses the note, not the invitation, so send a note with `allow_no_note_fallback: true`:
+
+```json POST /linkedin/v4/api/linkedin-connection-requests/send
+{
+  "linkedin_account_sid": "ln_ac_YOUR_ACCOUNT",
+  "public_identifier": "alex-example",
+  "note": "Hi Alex, enjoyed your post on pipeline reviews.",
+  "allow_no_note_fallback": true,
+  "client_reference": "invite-48213"
+}
+```
+
+When the note cannot go, the invitation is sent without it. Leave the flag out only when an invitation without
+the note should not go: once the month's notes are used up the request is then refused with the reason, and the
+answer says how to go on.
+
+| `allow_no_note_fallback` | What you get |
+|---|---|
+| `true` | The invitation goes out without the note, in the same call. `result.note_fallback_used` is `true`, and `result.note_fallback_reason` is `note_allowance_spent` (or `note_too_long` for a note over 200 characters without Premium) |
+| Left out, or `false` | `422` on `note`, and nothing is sent. For LinkedIn's limit the rule is `note_allowance_spent`, `error.context.note_available_at` says when LinkedIn takes notes again (the start of the next month, UTC), and `error.suggestion` says that the same request can go without the note |
+
+Neither locks a budget, and the refusal is about the note alone: the same request without the note can go at
+once. The platform remembers that the month's notes are used up, so later invitations skip the refused
+try. Read `note_fallback_used` before you write a follow-up that mentions the note. A note over 300
+characters is refused whatever the flag says.
+
+In a bulk run the choice goes into the step or onto one target
+([run a mass action](/guides/run-a-mass-action#1-preview-the-plan)).
+
+## When LinkedIn limits invitations
+
+The daily budget is ours. LinkedIn has a limit of its own on invitations, and when an account reaches it
+LinkedIn refuses the next one. The platform then holds the account's invitations until its next day, and
+for at least 12 hours. Other actions go on.
+
+The refused call and every invitation after it answer `429 rate_limited` with `context.reason`
+`linkedin_strike` and the time in `retry_after`, which the `Retry-After` header carries too. Send the same
+request again at that time, not earlier. LinkedIn's limit can stand for several days: then that try is
+refused as well, and the answer names the next day.
 
 ## Warmup
 
@@ -97,7 +191,7 @@ working.
 |---|---|
 | `active` | Budgets available, actions flow normally |
 | `held` | The current budget is spent; outbound actions are parked until the refresh. The normal daily-cap state, not an error |
-| `linkedin_blocked` | LinkedIn itself restricted the account; actions stay parked until the restriction clears |
+| `linkedin_blocked` | LinkedIn itself refused this kind of action, or showed the account a captcha. It stays parked until the lock runs out ([how long each lock lasts](/kb/account-health#limit-hit-log-linkedin-refused-us)) |
 
 ## Smart limits on or off: one switch per account
 
@@ -150,8 +244,10 @@ curl -X POST "https://app.gtm-api.com/linkedin/v4/api/linkedin-account-smart-lim
 <Warning>
 Hitting a budget, a hold or a pacing gap longer than 20 seconds over the API answers
 `429 rate_limited` with `context.reason` `bucket_saturated`, the `cause` (`daily_saturation`,
-`held`, `delay_not_elapsed` or `linkedin_quota_hit`) and a `retry_after` timestamp. Inside a
-mass action the item is parked on that clock and resumes on its own; a direct call retries at
+`held` or `delay_not_elapsed`) and a `retry_after` timestamp. For a lock of LinkedIn's own the
+reason is `linkedin_strike` and the cause `linkedin_quota_hit`. Inside a
+mass action the item, or the whole run when the day is spent, is parked on that clock and
+resumes on its own; a direct call retries at
 `retry_after`, not earlier: an earlier retry is refused again with the same timestamp. The
 account is not penalized for your retry logic.
 </Warning>
