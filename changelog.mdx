@@ -3,6 +3,26 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-12-24" description="Email: a reply spends no daily limit, the limit counts only mail sent through the platform, a refusal says when to send again">
+  **A reply spends no daily limit.** Add `reply_to_inbound: true` beside `reply_to_email_message_sid` when a mail answers
+  people who wrote in that thread in the last 30 days. It goes out even when the mailbox's limit is spent and uses none of
+  it. Everybody in `to` has to have written; others go in `cc`. `result.limit_exempt` says whether the flag was honoured.
+  Where it is not, the mail counts as before, and is refused on a spent day. The MCP tool `send_email_message` takes the
+  same argument. See
+  [replies spend no limit](/kb/email-servers-and-mailboxes#replies-spend-no-limit).
+
+  **A mailbox's daily limit counts the mail you send through the platform.** Mail that a warm-up service or another tool
+  sends from the same mailbox no longer uses it up. `sent_today` is that count. See
+  [the daily limit of a mailbox](/kb/email-servers-and-mailboxes#the-daily-limit-of-a-mailbox).
+
+  **A refusal says when to send again.** `409 daily_limit_exceeded` for the mailbox's own limit and
+  `409 outside_sending_window` carry `error.context.retry_after`. A throttle of the mail provider's names no time. See
+  [when a send is refused for now](/kb/email-servers-and-mailboxes#when-a-send-is-refused-for-now).
+
+  **Replies in the daily bars.** `POST /api/email-accounts/daily-sends` lists the replies outside the limit apart, as
+  `limit_exempt`. They are in neither `sent` nor `bounced`.
+</Update>
+
 <Update label="2026-12-24" description="LinkedIn: a reply spends no daily limit, an invitation goes out when its note cannot, LinkedIn's limit on invitations names its time">
   **A reply spends no daily limit.** Add `reply_to_inbound: true` to `send`, `send-voice` or `send-sales-nav` when the
   message answers a person who wrote in that conversation in the last 30 days. The reply leaves the day's budget alone and
