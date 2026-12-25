@@ -30,6 +30,24 @@ description: "What's new in the GTM API platform and this documentation."
   [account health](/kb/account-health#limit-hit-log-linkedin-refused-us).
 </Update>
 
+<Update label="2026-12-24" description="An InMail refused for credits says so, and what a seat at 0 credits can still send">
+  **A seat out of InMail credits is told so.** When LinkedIn refuses an InMail because the pool is spent,
+  `send_linkedin_inmail` and `send_linkedin_sales_nav_message` answer `422 no_inmail_credits`. Sales Navigator gives one
+  code for every InMail it refuses, so the platform reads the seat's balance to tell a spent pool from the rest, and
+  `error.context.inmail_credits` carries what it read. Until now these refusals came back as `409 linkedin_refused` with
+  a hint about a possible block.
+
+  **What still goes out at 0 credits.** LinkedIn sends an InMail free to an Open Profile member only while the account is
+  inside LinkedIn's own allowance of free Open Profile messages. LinkedIn does not publish that allowance and counts it
+  apart for Sales Navigator and for linkedin.com. Past it every InMail costs a credit, so a seat at 0 is refused for any
+  recipient until its credits renew. `has_open_profile` on a profile read is linkedin.com's answer; an account with a
+  Sales Navigator seat sends through Sales Navigator, which keeps its own count.
+
+  **Other InMail refusals carry LinkedIn's reason.** A recipient who turned InMail off, an earlier InMail to the same
+  person that is still unanswered, and a used-up Open Profile allowance answer `409 linkedin_refused` with LinkedIn's
+  name for the refusal in `error.context.linkedin_code`. None of them starts a block check of the recipient.
+</Update>
+
 <Update label="2026-12-23" description="MCP: read a tool's arguments before the first call, plain values in filters">
   **Read what a tool takes before you call it.** On `https://mcp.gtm-api.com/mcp`, `get_toolset_tools` with
   `verbose: true` shows the arguments of each tool on one line: every filter field with its operators, the allowed
