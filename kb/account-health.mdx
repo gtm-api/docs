@@ -295,6 +295,44 @@ Paste this to your coding agent to read the whole fleet at once:
 > report the account `status` field as health; it is platform lifecycle.
 </Tip>
 
+## The Social Selling Index
+
+`POST /api/linkedin-accounts/{sid}/get-my-ssi` (MCP `get_linkedin_account_my_ssi`) reads the Social Selling
+Index (SSI) of one connected account: the total from 0 to 100, the four parts it is the sum of, and the
+account's rank in its industry and its network. It is LinkedIn's own number and no part of the health above:
+neither the warmup score nor the budgets read it.
+
+**The account needs Sales Navigator.** In September 2026 LinkedIn closed the index to everyone else, Premium
+accounts included. Without the seat (`has_sn: false`) LinkedIn refuses the read, and the call still answers
+`200`, with the refusal inside `result`:
+
+```json
+{
+  "status": "failed",
+  "error_code": "linkedin_403",
+  "error_message": "LinkedIn API error 403: {\"status\":403}",
+  "linkedin_error": { "status": 403 },
+  "ssi": {
+    "active_seat": false,
+    "overall": 0,
+    "pillars": {
+      "professional_brand": 0,
+      "find_right_people": 0,
+      "insight_engagement": 0,
+      "strong_relationship": 0
+    },
+    "group_ranks": []
+  }
+}
+```
+
+These zeros are not a score. Store a reading only when `status` is `success`.
+
+An account that has the seat can get the same refusal while its Sales Navigator session is stale. Refresh it
+with `POST /api/linkedin-accounts/{sid}/check-premium` and `{"checks": ["sales_nav"]}` (MCP
+`check_linkedin_account_premium_subscription`), then read the score again. If the check comes back with
+`has_sn: false`, the seat is gone.
+
 ## Health events
 
 | Event | Fires when |

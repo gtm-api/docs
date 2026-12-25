@@ -116,7 +116,9 @@ the daily reset, and the email arrives a day later and says so.
   LinkedIn subscription actually supports (`has_premium`, `has_sn`, `recruiter_status`, and for a
   Recruiter seat its number and the session's expiry); `checks` narrows it to one step. Sales
   Navigator endpoints on an account without Sales Navigator fail upfront with
-  `422 sales_nav_required`, Recruiter ones with `422 recruiter_required`, rather than mid-run.
+  `422 sales_nav_required`, Recruiter ones with `422 recruiter_required`, rather than mid-run. The
+  [Social Selling Index](/kb/account-health#the-social-selling-index) read is an exception: LinkedIn's
+  refusal comes back inside a `200`.
 - `POST /api/linkedin-account-smart-limits/search` returns the account's current
   per-action daily budgets. A newly connected account starts well below platform
   maximums and warms up as it ages; read these limits instead of assuming a number.
