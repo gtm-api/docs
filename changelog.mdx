@@ -3,6 +3,14 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-12-25" description="The Social Selling Index needs Sales Navigator">
+  **`get_linkedin_account_my_ssi` needs Sales Navigator on the account.** In September 2026 LinkedIn closed the
+  Social Selling Index to everyone else, Premium accounts included. On an account without Sales Navigator the call
+  answers `200` with `result.status` `failed`, `error_code` `linkedin_403` and every score at 0. Those zeros are not
+  a score, so read `status` before you store one. The reference used to say that any account gets its scores, which
+  was true until LinkedIn's change. See [the Social Selling Index](/kb/account-health#the-social-selling-index).
+</Update>
+
 <Update label="2026-12-23" description="MCP: read a tool's arguments before the first call, plain values in filters">
   **Read what a tool takes before you call it.** On `https://mcp.gtm-api.com/mcp`, `get_toolset_tools` with
   `verbose: true` shows the arguments of each tool on one line: every filter field with its operators, the allowed
