@@ -364,8 +364,8 @@ message, pass its sid as `reply_to_linkedin_message_sid` to `linkedin-messages/s
 filled from the stored message, and the quoted message names the thread, so the conversation sid
 may be omitted. Sales Navigator and Recruiter messages carry no quote.
 
-When you answer a person who wrote in the conversation in the last 30 days, add
-`reply_to_inbound: true` to the send. The reply then
+When you answer a person who has ever written in the conversation, add `reply_to_inbound: true`
+to the send. The reply then
 [spends no daily limit](/kb/smart-limits-and-warmup#replies-spend-no-limit), so a full day does not hold it
 back.
 
