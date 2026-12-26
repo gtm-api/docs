@@ -93,7 +93,9 @@ When a mail answers people who wrote to the mailbox, set `reply_to_inbound: true
 
 `result.limit_exempt` in the answer says whether the flag was honoured. It is when all of this holds:
 
-- **Everybody in `to` wrote in that thread in the last 30 days.** A colleague who never wrote goes into `cc`.
+- **Everybody in `to` has written in that thread**, however long ago. The platform knows the mail it holds: the
+  history imported when the mailbox was connected (`backfill_days`, 90 days by default) and everything since. A
+  colleague who never wrote goes into `cc`.
 - **At most 3 people in `cc` and `bcc` together never wrote there.**
 - **A person wrote, not a machine.** An out-of-office, a read receipt and a bounce report do not count. An
   answer that a help desk relays does, when its subject opens with "Re:", also behind the desk's own tags, as in

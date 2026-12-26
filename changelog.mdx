@@ -5,10 +5,10 @@ description: "What's new in the GTM API platform and this documentation."
 
 <Update label="2026-12-24" description="Email: a reply spends no daily limit, the limit counts only mail sent through the platform, a refusal says when to send again">
   **A reply spends no daily limit.** Add `reply_to_inbound: true` beside `reply_to_email_message_sid` when a mail answers
-  people who wrote in that thread in the last 30 days. It goes out even when the mailbox's limit is spent and uses none of
-  it. Everybody in `to` has to have written; others go in `cc`. `result.limit_exempt` says whether the flag was honoured.
-  Where it is not, the mail counts as before, and is refused on a spent day. The MCP tool `send_email_message` takes the
-  same argument. See
+  people who have written in that thread, however long ago. It goes out even when the mailbox's limit is spent and uses
+  none of it. Everybody in `to` has to have written; others go in `cc`. `result.limit_exempt` says whether the flag was
+  honoured. Where it is not, the mail counts as before, and is refused on a spent day. The MCP tool `send_email_message`
+  takes the same argument. See
   [replies spend no limit](/kb/email-servers-and-mailboxes#replies-spend-no-limit).
 
   **A mailbox's daily limit counts the mail you send through the platform.** Mail that a warm-up service or another tool
