@@ -50,7 +50,7 @@ account. The table itself always lists all six signals, the healthy ones marked 
 |---|---|---|---|
 | `account_age` | **Account age** | Months since the account's earliest known connection | `0` at 4 months or older, otherwise `0.80 * (4 - age) / 4` |
 | `limit_hits` | **Limit hits** | Rows in the limit-hit log over the last 30 days that name a budget | `0` up to 3 hits, then `7.14%` per extra hit, capped at `70%` |
-| `blocks` | **Blocks** | Rows in the block log over the last 30 days | `1 - 0.60^blocks`, capped at `85%` |
+| `blocks` | **Blocks** | Blocks of the last 30 days that one of the account's own actions ran into ([which ones count](#which-blocks-lower-the-score)) | `1 - 0.60^blocks`, capped at `85%` |
 | `activity` | **Activity** | Connection requests and messages this account sent on LinkedIn in the last 30 days, from any channel: the platform, the cloud browser or LinkedIn itself | `0.90 * (1 - activity / 80)`, so `0` at 80 sends or more |
 | `sessions_ip` | **Sessions & IP** | Concurrent LinkedIn sessions read from the account itself | `0` up to 2, `10%` for 3 or 4, `20%` above 4 |
 | `completeness` | **Completeness** | Profile completeness percentage | `0` at 80% or above, `10%` for 50% to 79%, `20%` below 50% |
@@ -71,8 +71,8 @@ not make a dormant account look busy. Requests that were later accepted, withdra
 count if they were sent inside the window. Two limits of that read: LinkedIn's label is day-granular,
 and a send made outside the platform counts once a sync has read it. Signing in to LinkedIn on your own
 laptop or phone is still a separate session, which **Sessions & IP** counts. A refusal LinkedIn hands
-you in its own UI is never logged here: a block you provoke by hand surfaces only later, if one of the
-platform's own actions against that same target is refused and the two-browser check runs.
+you in its own UI is never logged here: a block you provoke by hand surfaces only later, when the
+platform checks that person ([what starts the check](#block-log-a-prospect-blocked-us)).
 
 **Profile completeness** is scored backend-side over twelve weighted fields: `experience` (8), `about`
 (5), `educations` (4), `location` and `skills` (3 each), `full_name`, `position`, `headline`,
@@ -103,8 +103,9 @@ during onboarding, not 22 hours later.
   means unchanged.
 
 <Warning>
-`last_month_messages_blocked` is the 30-day block count, the same number that feeds the **Blocks** signal.
-The name is historical: a LinkedIn block is total, not message-only.
+`last_month_messages_blocked` is the number that feeds the **Blocks** signal: the blocks of the last 30 days
+that one of the account's own actions ran into. The name is historical: a LinkedIn block is total, not
+message-only.
 </Warning>
 
 ## Limit-hit log: LinkedIn refused us
@@ -150,12 +151,19 @@ fault, which flips the browser to an issue status. Both show up as a red account
 
 One row records the first time a target profile was found to be blocking one of your accounts. Rows are
 immutable and never deleted. LinkedIn publishes no "you were blocked" signal, so the platform derives it
-with a two-browser check: an outbound action fails with a LinkedIn 4xx refusal (429 rate limits excluded,
-they mean something else), the target is read through the affected account's own browser, and if LinkedIn
-refuses visibility the platform reads it again from its own fleet. The triggering actions are connection
-requests, messages, InMails, sales messages, voice messages, skill endorsements, post likes, post
-comments and profile visits. Follow and unfollow are deliberately excluded, a follow refusal having too
-many innocent causes.
+with a two-browser check: the target is read through the affected account's own browser, and if LinkedIn
+refuses visibility the platform reads it again from its own fleet. Four things start the check:
+
+- **A refused action.** An outbound action fails with a LinkedIn 4xx refusal (429 rate limits excluded, they
+  mean something else). The triggering actions are connection requests, messages, InMails, sales messages,
+  voice messages, skill endorsements, post likes, post comments and profile visits. Follow and unfollow are
+  deliberately excluded, a follow refusal having too many innocent causes.
+- **The connections sync.** A person who blocks the account leaves its connections list, and so does one who
+  removed the connection or closed their LinkedIn account. After a sync, a stored connection the list should
+  have shown and did not is checked to tell which it was.
+- **An invitation to a stored connection.** Before such an invitation is refused as already connected, the
+  platform looks whether the person still is.
+- **Your own call** of `check-target-block` ([below](#checking-one-target-on-demand)).
 
 | Outcome | Meaning |
 |---|---|
@@ -174,9 +182,22 @@ and no message history is touched**. Counts ride search results and the account 
 `last_24h_count`, `last_7d_count`, `last_30d_count`, `with_connection_count`, `without_connection_count`),
 where the with-connection share says whether blocks burn existing relationships or cold prospects.
 
+### Which blocks lower the score
+
+Only a block that one of the account's own actions ran into, the first of the four above. The other three find
+a block without the account sending anything, and the row carries the day it was found, which can be long after
+the day it happened. Such a block is in the log and closes the connection like any other, and it takes nothing
+off the score or the daily limits.
+
+The counts follow the same line. On an account (`linkedin_account_block_log_counts`) the three windows
+(`last_24h_count`, `last_7d_count`, `last_30d_count`) hold only the blocks the score reads, while `total_count`
+and the two connection counts hold every row. In a search of the block log all six count every row the filter
+matches.
+
 <Warning>
-Our own operational threshold is **more than 3 new blocks in 7 days on one account**: past that we treat
-the targeting as the problem, not the account. It is our number, not a rule LinkedIn publishes.
+Our own operational threshold is **more than 3 new blocks in 7 days on one account** (`last_7d_count` on the
+account): past that we treat the targeting as the problem, not the account. It is our number, not a rule
+LinkedIn publishes.
 </Warning>
 
 ### Checking one target on demand
@@ -217,11 +238,12 @@ rounded) and the budget walks toward it. Up is gradual, down is instant: each re
 by about **20%** of the gap to its ceiling (at least 1), so recovery takes several snapshots, while a
 ceiling below the current budget drops it at once, and the upward step is held while the bucket's
 LinkedIn lock (`linkedin_quota_hit_till`) is still in the future, that is after a recent limit hit or a
-captcha. A prospect block holds nothing directly; it lowers the next snapshot's score, and the score
-lowers the ceiling. A fresh refusal does not recompute budgets by itself: it writes the temporary
-lock, and its presence in the 30-day count changes the score at the next capture. Your own configured
-ceiling is never touched. Budgets, holds, the `active` / `held` / `linkedin_blocked` statuses and how to
-release a hold are in [smart limits and warmup](/kb/smart-limits-and-warmup).
+captcha. A prospect block holds nothing directly; [one that counts](#which-blocks-lower-the-score) lowers
+the next snapshot's score, and the score lowers the ceiling. A fresh refusal does not recompute budgets by
+itself: it writes the temporary lock, and its presence in the 30-day count changes the score at the next
+capture. Your own configured ceiling is never touched. Budgets, holds, the `active` / `held` /
+`linkedin_blocked` statuses and how to release a hold are in
+[smart limits and warmup](/kb/smart-limits-and-warmup).
 
 ## Reading a state and acting on it
 
@@ -231,6 +253,7 @@ release a hold are in [smart limits and warmup](/kb/smart-limits-and-warmup).
 | The score dropped overnight | Read the **Comment** column of the rows that are not `ok`; a drop is always one of the six signals. The score moves only on a capture, so a fix shows up at the next snapshot, up to 22 hours later |
 | **Activity** penalises an account that is sending | The floor counts every connection request and message the account sent in the last 30 days, by hand or through the platform. The score moves only when a snapshot lands, up to 22 hours later, and a send made outside the platform counts once a sync has read it. If it still reads under 80 after that, the account really sent fewer than 80 in 30 days: the penalty shrinks as it sends more |
 | **Blocks** shows 1 or more | One block removes 40% of the remaining score, two remove 64%, capped at 85%. They age out of the 30-day window on their own: slow down or change the segment you contact, and never retry a target that is already blocking you |
+| The block log lists more blocks than **Blocks** counts | The log lists every block the platform found. **Blocks** counts only those one of the account's own actions ran into; a person the connections sync found gone from the list costs the score nothing ([which blocks lower the score](#which-blocks-lower-the-score)) |
 | **Limit hits** shows 4 or more | Three hits in 30 days are free, then about 7.14% each. Hits age out of the window. Lower the daily budget for the action being refused instead of pushing into the same wall |
 | **Sessions & IP** is flagged | These are real LinkedIn sessions read from the account, phone included, so a laptop plus a phone plus our browser is already 3. Sign out where you do not need to be signed in |
 | **Account age** penalises a genuinely old account | Age is measured from the earliest connection the platform has synced, as a proxy for real age, so an account with few synced connections reads younger than it is. Nothing to do but wait: at 4 months the penalty is exactly 0 |

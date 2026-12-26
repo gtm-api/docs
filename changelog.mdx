@@ -3,6 +3,20 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2026-12-26" description="A block the platform finds by itself no longer lowers an account's warmup score">
+  **Only a block that one of the account's own actions ran into lowers the warmup score.** Since 2026-12-23 the
+  platform also records a block when it checks a connection that is gone from the account's list. Such a row carries
+  the day it was found, however old the block is, so the score took it for a fresh one, and the daily limits went down
+  with the score. The **Blocks** signal and `last_month_messages_blocked` leave these blocks out now, with those found
+  by `check-target-block` and by the look before an invitation. An account that lost score to them gets it back at its
+  next snapshot, within about 22 hours, and its daily limits climb back over the snapshots after that.
+
+  **The account's block counts follow.** `last_24h_count`, `last_7d_count` and `last_30d_count` of
+  `linkedin_account_block_log_counts` count the blocks the score reads. `total_count`, the block log, its search and the
+  `linkedin-account-block-log.recorded` event are as they were. See
+  [which blocks lower the score](/kb/account-health#which-blocks-lower-the-score).
+</Update>
+
 <Update label="2026-12-25" description="The Social Selling Index needs Sales Navigator">
   **`get_linkedin_account_my_ssi` needs Sales Navigator on the account.** In September 2026 LinkedIn closed the
   Social Selling Index to everyone else, Premium accounts included. On an account without Sales Navigator the call
