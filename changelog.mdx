@@ -10,6 +10,11 @@ description: "What's new in the GTM API platform and this documentation."
   moved, cancelled and answered at the provider; `free-busy` and `availability` say when several people are free.
   Twelve webhook events cover accounts, calendars and events. Part of every plan.
 
+  **One sign-in for mail and calendar.** `request-connect-link` and `reconnect` of email accounts take
+  `with_calendar: true`: the Google or Microsoft sign-in then asks the calendar beside the mail, and
+  `connect-email-account` connects that mailbox's calendar with no second sign-in. A working mailbox takes a
+  reconnect with `with_calendar: true` to add the calendar. A connect link reads `with_calendar` back.
+
   **Where.** REST at `https://app.gtm-api.com/calendars/v4` ([Calendars API reference](/api-reference/overview)), two
   MCP mounts, `/mcp/calendars/accounts` and `/mcp/calendars/events`, and four permissions,
   `can_view_calendar_accounts`, `can_manage_calendar_accounts`, `can_view_calendar_events` and

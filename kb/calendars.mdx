@@ -22,7 +22,11 @@ A link connects one calendar and lives 7 days unless you ask for another term (u
 link again to learn which account it connected.
 
 A Google or Microsoft **mailbox that is already connected** gives its calendar with no second
-sign-in (`connect-email-account`), when the mailbox was connected with calendar access asked for.
+sign-in (`connect-email-account`), when the mailbox was connected with calendar access asked for:
+its connect link was requested with `with_calendar: true`. A mailbox connected without it answers
+`calendar_scope_missing`; reconnect it with `with_calendar: true` (a working mailbox takes that
+reconnect too), its owner signs in once more and the calendar connects. A member or a key limited
+to selected accounts connects the calendar only of a mailbox it may use.
 
 An account is `connecting` while it is read for the first time, then `active`. When its sign-in
 stops working it turns `reconnect_required` with the reason, and `reconnect` answers a link that

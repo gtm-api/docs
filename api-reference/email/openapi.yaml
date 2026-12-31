@@ -514,7 +514,7 @@ paths:
       operationId: request_email_account_connect_link
       summary: Request email account connect link
       description: |-
-        Get a link the owner of a mailbox opens to connect it: they sign in with Google or Microsoft, or type their IMAP and SMTP details, on a hosted page, so no password ever passes through you. result.connect_url lives 7 days unless ttl_hours says otherwise; hand it to the person. The link is a record (result.email_connect_link_sid): search_email_connect_links lists it, extend_email_connect_link gives the same URL more time, renew_email_connect_link replaces it, revoke_email_connect_link cancels it. The mailbox appears (search_email_accounts) once they finish, on the server this call named: the email-accounts.signed-in webhook says so at once, email-accounts.connected when its first sync ends. With no free seat on the server the mailbox lands held (subscription_required). A mailbox that needs new credentials takes reconnect_email_account instead. Requires can_manage_email_accounts.
+        Get a link the owner of a mailbox opens to connect it: they sign in with Google or Microsoft, or type their IMAP and SMTP details, on a hosted page, so no password ever passes through you. result.connect_url lives 7 days unless ttl_hours says otherwise; hand it to the person. The link is a record (result.email_connect_link_sid): search_email_connect_links lists it, extend_email_connect_link gives the same URL more time, renew_email_connect_link replaces it, revoke_email_connect_link cancels it. The mailbox appears (search_email_accounts) once they finish, on the server this call named: the email-accounts.signed-in webhook says so at once, email-accounts.connected when its first sync ends. With no free seat on the server the mailbox lands held (subscription_required). A mailbox that needs new credentials takes reconnect_email_account instead. with_calendar: true asks the calendar too on a Google or Microsoft sign-in, for connect_calendar_account_from_email_account. Requires can_manage_email_accounts.
 
         Contract:
         - MCP tool `request_email_account_connect_link`, registry package `mcp.email/email_accounts`, mount `email.accounts`.
@@ -853,7 +853,7 @@ paths:
       operationId: reconnect_email_account
       summary: Reconnect email account
       description: |-
-        Give a mailbox new credentials when it reads reconnect_required or disconnected. The answer is a link bound to that mailbox (result.mode hosted_link, connect_url, 7 days): its owner signs in or types the new password on the hosted page, and the same mailbox turns active and catches up, with its history and settings kept. The link is listed by search_email_connect_links (filter.email_account_sid) and is extended, renewed or revoked like any connect link. Signing in as another mailbox is refused there. A mailbox under a service_account or app_only application has no consent to renew: it is reconnected inside the call (mode reconnected). A held mailbox (subscription_required) answers 402; a hosted one cannot be reconnected. Requires can_update_email_accounts.
+        Give a mailbox new credentials when it reads reconnect_required or disconnected. The answer is a link bound to that mailbox (result.mode hosted_link, connect_url, 7 days): its owner signs in or types the new password on the hosted page, and the same mailbox turns active and catches up, with its history and settings kept. The link is listed by search_email_connect_links (filter.email_account_sid) and is extended, renewed or revoked like any connect link. Signing in as another mailbox is refused there. A mailbox under a service_account or app_only application has no consent to renew: it is reconnected inside the call (mode reconnected). A held mailbox (subscription_required) answers 402; a hosted one cannot be reconnected. with_calendar: true asks the calendar on the new sign-in, and is the one reconnect a working Google or Microsoft mailbox takes: its owner signs in again and the mailbox goes on working, now with its calendar. Requires can_update_email_accounts.
 
         Contract:
         - MCP tool `reconnect_email_account`, registry package `mcp.email/email_accounts`, mount `email.accounts`.
@@ -9251,6 +9251,9 @@ components:
               type: string
               nullable: true
               description: The caller's own id of the link; email-accounts.signed-in says it.
+            with_calendar:
+              type: boolean
+              description: The sign-in asks the calendar beside the mail. Absent on a server whose release asks the mail alone.
             connect_url:
               type: string
               description: The link itself. It stays the same through extend and changes on renew. Whoever holds it can connect a mailbox to the workspace.
@@ -10672,6 +10675,9 @@ components:
               type: string
               nullable: true
               description: The caller's own id of the link; email-accounts.signed-in says it.
+            with_calendar:
+              type: boolean
+              description: The sign-in asks the calendar beside the mail. Absent on a server whose release asks the mail alone.
             connect_url:
               type: string
               description: The link itself. It stays the same through extend and changes on renew. Whoever holds it can connect a mailbox to the workspace.
@@ -13125,6 +13131,10 @@ components:
           maxLength: 2048
           format: uri
           description: Where the hosted page sends the person when done.
+        with_calendar:
+          type: boolean
+          nullable: true
+          description: "google and microsoft: the new sign-in asks the calendar beside the mail. Absent: as the mailbox had it. true is also the one reconnect an active or connecting mailbox takes, to add the calendar to its sign-in."
         connection:
           type: object
           properties:
@@ -13881,6 +13891,9 @@ components:
               type: string
               nullable: true
               description: The caller's own id of the link; email-accounts.signed-in says it.
+            with_calendar:
+              type: boolean
+              description: The sign-in asks the calendar beside the mail. Absent on a server whose release asks the mail alone.
             connect_url:
               type: string
               description: The link itself. It stays the same through extend and changes on renew. Whoever holds it can connect a mailbox to the workspace.
@@ -14069,6 +14082,10 @@ components:
           maxLength: 128
           pattern: ^[A-Za-z0-9._:-]+$
           description: "Your own id of this link, an id and not text: up to 128 ASCII letters, digits, '.', '_', ':' and '-'. email-accounts.signed-in says it when the owner signs the mailbox in. No other webhook carries it and the mailbox keeps none."
+        with_calendar:
+          type: boolean
+          nullable: true
+          description: "google and microsoft: the sign-in asks the calendar beside the mail, so connect_calendar_account_from_email_account can then connect the calendar with no second sign-in. Not for imap_smtp. Default false."
         ttl_hours:
           type: integer
           nullable: true
@@ -14105,6 +14122,9 @@ components:
               type: string
               nullable: true
               description: The reference the link carries, as it was taken; null for none.
+            with_calendar:
+              type: boolean
+              description: "Whether the sign-in asks the calendar too, as it was taken. Absent: the email server runs a release that asks the mail alone."
             email_connect_link_sid:
               type: string
               description: "The link's own record (em_cl_...): read, extend, renew or revoke it with the email_connect_links tools."
@@ -14747,6 +14767,9 @@ components:
               type: string
               nullable: true
               description: The caller's own id of the link; email-accounts.signed-in says it.
+            with_calendar:
+              type: boolean
+              description: The sign-in asks the calendar beside the mail. Absent on a server whose release asks the mail alone.
             connect_url:
               type: string
               description: The link itself. It stays the same through extend and changes on renew. Whoever holds it can connect a mailbox to the workspace.
@@ -20425,6 +20448,9 @@ components:
                     type: string
                     nullable: true
                     description: The caller's own id of the link; email-accounts.signed-in says it.
+                  with_calendar:
+                    type: boolean
+                    description: The sign-in asks the calendar beside the mail. Absent on a server whose release asks the mail alone.
                   connect_url:
                     type: string
                     description: The link itself. It stays the same through extend and changes on renew. Whoever holds it can connect a mailbox to the workspace.
