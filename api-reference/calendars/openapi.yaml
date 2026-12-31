@@ -11439,9 +11439,12 @@ components:
                 type: array
                 items:
                   type: string
+              polling_hint:
+                type: string
             required:
               - expected_completion_seconds
               - webhook_events
+              - polling_hint
         result:
           type: object
           properties:
