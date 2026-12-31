@@ -1,0 +1,99 @@
+---
+title: "Calendars"
+description: "Connect a person's Google, Microsoft or CalDAV calendar, read and write its events, answer invitations and find a time everybody is free, through the REST API and the MCP server."
+---
+
+A workspace connects the calendars of its people and works with them through one API: the events
+are read and kept in step, an agent books and moves meetings, answers invitations and asks when
+several people are free. Calendars are part of every plan.
+
+## Connecting a calendar
+
+A calendar connects through a **connect link**: a page the calendar's owner opens and signs in on,
+without an account in your workspace. `request-connect-link` answers the link; send it to the
+person. On the page they pick how the calendar connects:
+
+- **Google** and **Microsoft** through their own sign-in.
+- **CalDAV** for every other calendar (iCloud, Fastmail, Nextcloud, a server of your own): the
+  server's address or the account's email, the user name and a password. iCloud and Fastmail take an
+  application password made in the account's security settings, not the main one.
+
+A link connects one calendar and lives 7 days unless you ask for another term (up to 30). Read the
+link again to learn which account it connected.
+
+A Google or Microsoft **mailbox that is already connected** gives its calendar with no second
+sign-in (`connect-email-account`), when the mailbox was connected with calendar access asked for.
+
+An account is `connecting` while it is read for the first time, then `active`. When its sign-in
+stops working it turns `reconnect_required` with the reason, and `reconnect` answers a link that
+brings the same account back. `disconnect` stops an account and keeps what was read; `delete`
+removes it from the workspace. Neither deletes anything in the person's calendar.
+
+## What each provider can do
+
+Every account says what its provider can do in `capabilities`, and a call the provider cannot serve
+is refused with what works instead.
+
+| | Google | Microsoft | CalDAV |
+|---|---|---|---|
+| Changes arrive | in seconds | in seconds | at the sync interval (15 minutes unless changed) |
+| A call made by the provider | Google Meet | Teams | no: bring a link |
+| Change one date of a series | yes | yes | yes |
+| Change a series from one date on | yes | no | no |
+| Answer an invitation | yes | yes | where the server says which attendee the account is |
+| Attendees are told | by Google | by Outlook, always | by the server, where it sends invitations |
+
+## Events
+
+An event is read with its time, title, place, attendees and their answers, its call link and the
+account's own answer to the invitation. A repeating meeting is a series: one row with its rule
+(`kind: master`) and one row for each date from 30 days back to 395 days ahead, so a week of a weekly
+meeting reads as its meetings. A search lists the dates and leaves the series rows out unless you
+ask for them.
+
+A write goes to the calendar at its provider first, and the answer is what the provider then holds:
+the API never shows a state the calendar does not have.
+
+- `create` takes a calendar the account can write into, a title, a time or whole days, attendees,
+  a call and a repeat rule.
+- `update` and `delete` on a date of a series take `scope`: that date alone, that date and the ones
+  after it, or the whole series.
+- A call is either made by the provider (`google_meet` on a Google account, `teams` on a Microsoft
+  one) or a link you bring, for Zoom or anything else.
+- `respond` answers an invitation for the account: accepted, declined or tentative.
+- An event changed in the calendar since it was last read answers `409` with the reason
+  `event_changed_at_provider`: read it again and repeat the change.
+
+## Free time
+
+`free-busy` answers when the people behind up to ten accounts are busy in a period. `availability`
+answers the times all of them are free for a meeting of a given length, inside working hours you
+name, with a gap around existing events if you want one. Both read the events already synced and
+say how fresh they are in `synced_through`. Events marked free, declined invitations and cancelled
+events do not count as busy.
+
+## Webhooks
+
+Subscribe on the Orchestration API, as for every other event:
+
+- `calendar-accounts.connected`, `calendar-accounts.reconnect-required`,
+  `calendar-accounts.disconnected`, `calendar-accounts.sync-completed`, `calendar-accounts.deleted`
+- `calendars.created`, `calendars.updated`, `calendars.deleted`
+- `calendar-events.created`, `calendar-events.updated`, `calendar-events.deleted`,
+  `calendar-events.responded`
+
+What an account holds when it is first connected is stored and not announced: a year of somebody's
+calendar is not news. Every change after that is, whether it was made through the API or in the
+calendar itself.
+
+## Through the API and the MCP server
+
+- **REST.** `https://app.gtm-api.com/calendars/v4`, documented in the
+  [Calendars API reference](/api-reference/overview).
+- **MCP.** Two mounts: `/mcp/calendars/accounts` (connecting a calendar, its calendars, the connect
+  links and the account's log) and `/mcp/calendars/events` (the events, free time and booking).
+- **Permissions.** Reading accounts and calendars takes `can_view_calendar_accounts`, connecting and
+  changing them `can_manage_calendar_accounts`; events take `can_view_calendar_events` and
+  `can_manage_calendar_events`.
+- **Secrets stay out of the model.** Connecting a CalDAV calendar with its password is REST only; an
+  agent sends the calendar's owner a connect link instead.

@@ -14,6 +14,7 @@ The reference documents the public contract of four services. Every page is gene
 | ID and Teams | `https://app.gtm-api.com/id/v4` |
 | Orchestration | `https://app.gtm-api.com/orchestration/v4` |
 | Email | `https://app.gtm-api.com/email/v4` |
+| Calendars | `https://app.gtm-api.com/calendars/v4` |
 
 Auth is the same everywhere: `Authorization: Bearer <token>` with an [API key or JWT](/authentication). An Email call names the email server it is for with the `Email-Box-SID` header (`em_bx_...`, from `POST /api/email-boxes/search` on ID and Teams); without it the call goes to the workspace's primary server. See [Email servers and mailboxes](/kb/email-servers-and-mailboxes). The playground on each page can send real requests; point it at production and use a test team.
 

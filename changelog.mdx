@@ -3,6 +3,19 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="DATE OF THE RELEASE" description="Calendars: connect Google, Microsoft and CalDAV calendars, read and write events, find free time">
+  **Calendars are part of the platform.** A workspace connects the calendars of its people through a connect link the
+  calendar's owner signs in on: Google and Microsoft through their own sign-in, every other calendar (iCloud, Fastmail,
+  Nextcloud) over CalDAV. Events are kept in step both ways, a repeating meeting as its dates; an event is created,
+  moved, cancelled and answered at the provider; `free-busy` and `availability` say when several people are free.
+  Twelve webhook events cover accounts, calendars and events. Part of every plan.
+
+  **Where.** REST at `https://app.gtm-api.com/calendars/v4` ([Calendars API reference](/api-reference/overview)), two
+  MCP mounts, `/mcp/calendars/accounts` and `/mcp/calendars/events`, and four permissions,
+  `can_view_calendar_accounts`, `can_manage_calendar_accounts`, `can_view_calendar_events` and
+  `can_manage_calendar_events`. [Calendars](/kb/calendars) says what each provider can do.
+</Update>
+
 <Update label="2026-12-26" description="A block the platform finds by itself no longer lowers an account's warmup score">
   **Only a block that one of the account's own actions ran into lowers the warmup score.** Since 2026-12-23 the
   platform also records a block when it checks a connection that is gone from the account's list. Such a row carries

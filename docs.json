@@ -92,6 +92,12 @@
             ]
           },
           {
+            "group": "Calendars",
+            "pages": [
+              "kb/calendars"
+            ]
+          },
+          {
             "group": "Workspace and billing",
             "pages": [
               "kb/workspaces-and-team-members",
@@ -142,6 +148,13 @@
             "openapi": {
               "source": "api-reference/email/openapi.yaml",
               "directory": "api-reference/email"
+            }
+          },
+          {
+            "group": "Calendars API",
+            "openapi": {
+              "source": "api-reference/calendars/openapi.yaml",
+              "directory": "api-reference/calendars"
             }
           }
         ]

@@ -12,7 +12,7 @@ set -euo pipefail
 
 DOCS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC_DIR="$DOCS_DIR/../../../product/openapi/gtm.openapi.public/services"
-SERVICES=(linkedin id orchestration email)
+SERVICES=(linkedin id orchestration email calendars)
 
 if [[ ! -d "$SRC_DIR" ]]; then
   echo "source not found: $SRC_DIR" >&2
