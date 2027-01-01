@@ -3,6 +3,14 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2027-01-01" description="A GoLogin profile that is already open says so">
+  **Connecting a GoLogin profile that is open somewhere answers `422` with the rule `vendor_profile_already_open`.** It
+  used to answer `vendor_profile_no_run_access`, the rule for a share without the run permission, although nothing was
+  wrong with the share. Close the profile in GoLogin, wait a minute or two and send the same request again. If nobody has
+  it open, start it in GoLogin and close it: its last session did not end properly. See
+  [connect a profile you already own](/kb/antidetect-browsers-and-proxies#connect-a-profile-you-already-own).
+</Update>
+
 <Update label="2026-12-26" description="A block the platform finds by itself no longer lowers an account's warmup score">
   **Only a block that one of the account's own actions ran into lowers the warmup score.** Since 2026-12-23 the
   platform also records a block when it checks a connection that is gone from the account's list. Such a row carries

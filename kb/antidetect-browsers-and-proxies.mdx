@@ -66,12 +66,15 @@ sitting in your account is invisible to us until you share it.
 Open the profile in GoLogin, click **Share**, and add **pro@getsales.io**.
 
 The share has to let us RUN the profile, not only see it. Before anything is created we read
-GoLogin's own run signals for our account: the profile's `canBeRunning` flag, the share's
-`runProfile` permission, and whether GoLogin has switched running off for it. A view-only share
-is refused right there.
+GoLogin's own run signals for our account: the share's `runProfile` permission, whether GoLogin
+has switched running off for the profile, and its `canBeRunning` flag, which is off while the
+profile is open somewhere. A view-only share is refused right there.
 
 </Step>
-<Step title="Session Lock can stay on">
+<Step title="Close the profile. Session Lock can stay on">
+
+Close the profile on every desktop that has it open, yours and those of the people you shared it
+with, and give GoLogin a minute or two: a profile that is open cannot be connected.
 
 GoLogin's Session Lock (the padlock on the profile, `lockEnabled`) is not a permission and we do
 not read it. It only stops a second launch while the profile is already running somewhere, so
@@ -87,12 +90,13 @@ it into **GoLogin profile ID**, then click **Verify & connect**.
 </Step>
 </Steps>
 
-Both checks happen before the browser exists, so a refusal costs you nothing:
+All of this is checked before the browser exists, so a refusal costs you nothing:
 
 | What you see | What it means |
 |---|---|
 | Profile not found, or it is not shared with gtm-api | The ID is wrong, or the share never happened. GoLogin answers the same way for "no such profile" and "not yours to see", so check both. |
 | This profile is shared with gtm-api, but GoLogin does not let our account run it | We can see it, but our account may not launch it: the share is view-only, or the owner's GoLogin plan does not allow running a shared profile. Session Lock is not the reason. |
+| GoLogin says this profile is already open | The profile is open on a desktop right now, or its last session did not end properly and GoLogin still counts it as open. Close it in GoLogin, wait a minute or two and try again. If nobody has it open, start it in GoLogin and close it. The share itself is fine, leave it as it is. |
 | This vendor profile ID is already in use | The profile is already bound to a browser, here or in another workspace. One profile drives one sender. |
 
 <Note>
