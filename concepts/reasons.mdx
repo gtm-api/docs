@@ -97,7 +97,7 @@ reason is thrown without a sentence). 358 reasons across 4 services.
 | `conversation_not_deletable` | This thread has no LinkedIn-side object to delete yet (it was opened by a send that never landed); nothing to remove. | linkedin |
 | `conversation_participants_unavailable` | LinkedIn did not return the participants for this conversation. Refresh the inbox and verify the conversation before sending. | linkedin |
 | `counterpart_copy_exists` | The receiving workspace already holds a copy of this account. | linkedin |
-| `daily_limit_exceeded` | This account has used its daily sending budget; pass scheduled_at and the queue sends when budget allows. | email |
+| `daily_limit_exceeded` | This account has used its daily sending budget; send again after context.retry_after when the answer names it, or pass scheduled_at and the queue sends when budget allows. | email |
 | `daily_sends_period_too_wide` | The period spans more than 31 days; narrow period.from / period.to. | email |
 | `degree_indeterminate` | LinkedIn did not expose a network distance for this profile (the account itself, a hidden profile, or a page that carries none), so no degree can be recorded. | linkedin |
 | `delegation_not_authorized` | The Workspace admin has not authorized this service account's client id for the Gmail scope (Admin console > Security > API controls > Domain-wide delegation: the client id with https://www.googleapis.com/auth/gmail.modify), so no mailbox token can be minted. | email |
@@ -250,7 +250,7 @@ reason is thrown without a sentence). 358 reasons across 4 services.
 | `oauth_mint_lock_timeout` | Another token mint for this client is in progress; retry in a few seconds. | id |
 | `oauth_scope_insufficient` | The consent did not grant the mailbox scope this connection needs; connect again and accept the mail permission. | email |
 | `operation_blocked` | LinkedIn refused this operation for this account; see context.reason for the cause. | linkedin |
-| `outside_sending_window` | The account's sending window is closed right now; pass scheduled_at, or widen the window on the account. | email |
+| `outside_sending_window` | The account's sending window is closed right now; send again after context.retry_after, when it next opens, or pass scheduled_at, or widen the window on the account. Without context.retry_after the window never opens (its start is past its end): change it on the account. | email |
 | `owner_cannot_be_removed` | The workspace owner cannot be removed; transfer ownership first. | id |
 | `owner_cannot_be_rescoped` | The workspace owner sees every account; a sender slice applies to other members only. | id |
 | `paddle_unavailable` | The billing provider did not answer; retry in a minute. | id |

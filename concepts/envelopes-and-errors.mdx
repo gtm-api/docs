@@ -109,4 +109,4 @@ An error from an endpoint that sends something to LinkedIn (a message, an InMail
 | `internal_error` | 500 | A bug on our side; report the `trace_id` |
 | `service_unavailable` | 503 | A downstream dependency is down; retry with backoff |
 
-A practical mapping: retry `rate_limited` at the time in `error.context.retry_after`, retry one that names no time and `service_unavailable` with backoff, fix and resend `validation_failed` and `relation_not_found`, treat the 409 family as "re-read the current state first", and never auto-retry `not_implemented` or `internal_error`. On a send endpoint, read `error.context.send_outcome` before any of these.
+A practical mapping: retry `rate_limited` at the time in `error.context.retry_after`, retry one that names no time and `service_unavailable` with backoff, fix and resend `validation_failed` and `relation_not_found`, treat the 409 family as "re-read the current state first" (one that names `error.context.retry_after` can go again at that time), and never auto-retry `not_implemented` or `internal_error`. On a send endpoint, read `error.context.send_outcome` before any of these.

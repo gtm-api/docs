@@ -51,6 +51,67 @@ server.
 
 A mail host on a private, loopback or link-local address is refused.
 
+## The daily limit of a mailbox
+
+Every mailbox has a daily limit (`sending_limits.daily_limit`, 1 to 2,000 mails), and while its warmup ramp is
+on, the ramp's cap when that is lower. The day turns at midnight in the time zone of the mailbox's sending
+window, or at midnight UTC when it has no window.
+
+The limit counts the mail you send through the platform and nothing else. What a warm-up service, another
+tool or a person's own mail client sends from the same mailbox does not use it up, so a mailbox warmed
+elsewhere still sends the whole number you set. `sent_today` on the mailbox is that count, and
+`daily_cap_today` is what it is held against.
+
+The bars of a mailbox (`POST /api/email-accounts/daily-sends`) count every mail that left it, whoever sent it.
+A bar can stand above the limit while the limit is kept.
+
+### When a send is refused for now
+
+| `error.context.reason` | `error.context.retry_after` |
+|---|---|
+| `daily_limit_exceeded`, the mailbox's own limit | The moment its day turns |
+| `outside_sending_window` | The moment the window opens next. Absent when the window never opens because its start is past its end: change it on the mailbox |
+| A refusal of the mail provider's, a throttle or a quota of its own. It can come as `daily_limit_exceeded` too | Absent: the provider names no time |
+
+These are `409` answers and nothing was sent. Send the same request again at `retry_after`, or pass
+`scheduled_at` and the queue sends the mail when the mailbox may send.
+
+### Replies spend no limit
+
+When a mail answers people who wrote to the mailbox, set `reply_to_inbound: true` beside
+`reply_to_email_message_sid`. It goes out even when the day's limit is spent, and it uses none of it.
+
+```json POST /email/v4/api/email-messages/send
+{
+  "email_account_sid": "em_ac_YOUR_MAILBOX",
+  "reply_to_email_message_sid": "em_ms_YOUR_MESSAGE",
+  "body_text": "Happy to. Does Thursday at 3 work?",
+  "client_reference": "reply-48214",
+  "reply_to_inbound": true
+}
+```
+
+`result.limit_exempt` in the answer says whether the flag was honoured. It is when all of this holds:
+
+- **Everybody in `to` has written in that thread**, however long ago. The platform knows the mail it holds: the
+  history imported when the mailbox was connected (`backfill_days`, 90 days by default) and everything since. A
+  colleague who never wrote goes into `cc`.
+- **At most 3 people in `cc` and `bcc` together never wrote there.**
+- **A person wrote, not a machine.** An out-of-office, a read receipt and a bounce report do not count. An
+  answer that a help desk relays does, when its subject opens with "Re:", also behind the desk's own tags, as in
+  `[Acme] Re: Your question`.
+- **The mailbox sent fewer than 100 such replies that day.**
+
+Anywhere else the flag is ignored, never an error: the mail counts and can be refused like any other. A
+scheduled reply is checked again on the day it goes out. The sending window, a paused mailbox, the stop-list
+and the provider's own limits hold a reply like any mail.
+
+**On a spent day, read the refusal.** It has no `result`. When a call with the flag answers
+`409 daily_limit_exceeded` with a `retry_after`, the flag was not honoured: a reply it frees never gets that
+one. Look at `to` first: somebody there who never wrote belongs in `cc`.
+
+In the daily bars such replies stand apart as `limit_exempt`, in neither `sent` nor `bounced`.
+
 ## The stop-list
 
 Addresses and domains your workspace never mails. A new server starts with the workspace's stop-list.
