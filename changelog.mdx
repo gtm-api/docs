@@ -3,6 +3,15 @@ title: "Changelog"
 description: "What's new in the GTM API platform and this documentation."
 ---
 
+<Update label="2027-01-01" description="LinkedIn: a reply spends no daily limit, however long ago the person wrote">
+  **A reply is outside the daily limit whenever the person has ever written in the conversation.** Until now
+  `reply_to_inbound: true` on `send`, `send-voice` and `send-sales-nav` held for 30 days after their last message: an
+  answer to somebody who had been silent for longer was counted, and refused on a spent day. Their message can be of any
+  age now. The rest of the rule is as it was: the request names the conversation, the workspace is not on Sandbox, an
+  account sends at most 100 such replies a day, and a first message to a new person counts. See
+  [replies spend no limit](/kb/smart-limits-and-warmup#replies-spend-no-limit).
+</Update>
+
 <Update label="2027-01-01" description="Email: a reply spends no daily limit, the limit counts only mail sent through the platform, a refusal says when to send again">
   **A reply spends no daily limit.** Add `reply_to_inbound: true` beside `reply_to_email_message_sid` when a mail answers
   people who have written in that thread, however long ago. It goes out even when the mailbox's limit is spent and uses
